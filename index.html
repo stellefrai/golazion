@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <body>
 <canvas id="cv" aria-hidden="true"></canvas>
 <style>
-.ui{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));pointer-events:none;overflow:hidden}
+.ui{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));pointer-events:none;overflow:hidden}
 .ui>*{pointer-events:auto}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .top>*{pointer-events:auto}
@@ -43,6 +43,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes badge{from{transform:scale(0) rotate(-200deg)}}
 .stamp{position:relative}.stamp .rays{position:absolute;left:50%;top:40%;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(var(--rc) 0 10deg,transparent 10deg 20deg);mask:radial-gradient(circle,#000 10%,transparent 65%);-webkit-mask:radial-gradient(circle,#000 10%,transparent 65%);opacity:.35;animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.nav{display:flex;justify-content:center;gap:6px;margin-top:8px;pointer-events:none;flex-wrap:wrap}
+.nav button{pointer-events:auto;background:#05061a;color:var(--ink);border:2px solid var(--edge);border-radius:0;min-height:38px;padding:4px 12px;font-family:"Pixelify Sans",monospace;font-size:15px;box-shadow:0 0 0 2px #000}
+.nav button.on{background:var(--led);color:#1b1400;border-color:var(--led)}
+.nav button:hover{border-color:var(--led)}
+@media(max-width:520px){.nav button .t{display:none}.nav button{padding:4px 10px;font-size:17px}}
+.form{display:grid;gap:8px;margin-top:10px}.form input{font-size:16px}
+.tabs{display:flex;gap:6px;margin-top:8px}.tabs button{flex:1;background:transparent;color:var(--ink);border:2px solid var(--edge);border-radius:0;min-height:40px}.tabs button.on{border-color:var(--led);color:var(--led)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.stats div{border:2px solid var(--edge);padding:8px;text-align:center}.stats b{display:block;font-family:"Pixelify Sans";font-size:24px;color:var(--led)}.stats span{font-size:12px;color:var(--mute)}
+.who{margin-top:10px;font-size:14px;color:var(--mute);text-align:center}.who b{color:var(--led)}
 .mid{display:grid;place-items:start center;padding-top:clamp(6px,3vh,30px);overflow:hidden;pointer-events:none}
 .mid>*{pointer-events:auto}
 .bot{display:grid;place-items:end center;pointer-events:none}.bot>*{pointer-events:auto}
@@ -52,6 +61,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </style>
 <div class="ui">
   <div class="top"><div class="logo">GOLAZION</div><div class="rt"><button class="sbtn" id="snd" aria-label="Sound">🔊</button><div class="score" id="hud">0</div><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option></select></div></div>
+  <nav class="nav" id="nav" aria-label="Menu"></nav>
   <div class="mid" id="mid"></div>
   <div class="bot" id="bot"></div>
 </div>
@@ -90,6 +100,25 @@ input:focus{border-color:var(--led);box-shadow:0 0 14px rgba(255,210,63,.35)}
 .stamp b{display:block;font-family:"Pixelify Sans",monospace;font-size:clamp(34px,9vw,64px);line-height:1;text-shadow:0 4px 0 #000,0 0 20px currentColor}
 .stamp span{display:inline-block;margin-top:6px;font-family:"Pixelify Sans";font-size:clamp(22px,5vw,32px);color:#fff;text-shadow:0 3px 0 #000}
 @keyframes stamp{0%{opacity:0;transform:scale(3) rotate(-10deg)}18%{opacity:1;transform:scale(.9) rotate(2deg)}26%{transform:scale(1.05)}75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-30px)}}
+.stamp .wd{display:inline-block;white-space:nowrap}.s6 b{font-size:clamp(28px,7vw,58px)}
+.toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;background:#1b1400;color:var(--led);border:3px solid var(--led);padding:10px 18px;font-family:'Pixelify Sans',monospace;font-size:20px;box-shadow:0 0 30px rgba(255,210,63,.7);animation:toast 4s forwards;pointer-events:none;text-align:center;max-width:90vw}@keyframes toast{0%{opacity:0;transform:translate(-50%,-20px) scale(.6)}10%{opacity:1;transform:translate(-50%,0) scale(1.05)}85%{opacity:1}100%{opacity:0}}
+.s1 b i{animation-name:pop1}@keyframes pop1{from{opacity:0;transform:scale(.3)}}
+.s2 b i{animation:drop .7s cubic-bezier(.3,1.4,.5,1) both}@keyframes drop{0%{opacity:0;transform:translateY(-140px)}55%{opacity:1;transform:translateY(12px)}75%{transform:translateY(-8px)}100%{transform:none}}
+.s2 .tbadge{animation:hbob .8s ease-out both}@keyframes hbob{0%{transform:translateY(-120px) scale(.5)}60%{transform:translateY(8px)}100%{transform:none}}
+.s3 b i{animation:slide .5s cubic-bezier(.2,1.3,.4,1) both}@keyframes slide{from{opacity:0;transform:translateX(-260px) skewX(-35deg)}}
+.s3 .tbadge{animation:slide .6s both}
+.s4 b{animation:quake .08s 14 alternate}@keyframes quake{to{transform:translate(3px,-2px) rotate(1deg)}}
+.s4 b i{animation:burn .5s ease-out both;text-shadow:0 0 12px #ff6a00,0 0 26px #ff2a00,0 4px 0 #000}@keyframes burn{from{opacity:0;transform:scale(2.6);filter:blur(4px)}}
+.s4 .tbadge{box-shadow:0 0 0 3px #fff,0 0 40px #ff6a00,0 0 80px #ff2a00}
+.stamp-wrap{perspective:600px}
+.s5 b i{animation:flip .8s cubic-bezier(.2,1.2,.4,1) both}@keyframes flip{from{opacity:0;transform:rotateY(540deg) translateY(-60px) scale(1.8)}}
+.s5 .tbadge{animation:spin2 1s cubic-bezier(.2,1.2,.4,1) both}@keyframes spin2{from{transform:scale(0) rotate(-720deg)}}
+.s6 b i{background:linear-gradient(90deg,#ff6fae,#ffd23f,#6fe08a,#7cc6ff,#c4b5fd,#ff6fae);background-size:600% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 14px #ffd23f);animation:mega .9s cubic-bezier(.2,1.5,.4,1) both,rainbow 1.2s linear infinite}
+@keyframes mega{0%{opacity:0;transform:scale(5) rotate(-20deg)}60%{opacity:1;transform:scale(.85) rotate(4deg)}100%{transform:none}}
+@keyframes rainbow{to{background-position:600% 0}}
+.s6 .tbadge{animation:badge .8s cubic-bezier(.2,1.5,.4,1) both,gpulse .6s .8s ease-in-out infinite alternate}@keyframes gpulse{to{box-shadow:0 0 0 5px #fff,0 0 60px #ffd23f,0 0 100px #ff6fae;transform:scale(1.12)}}
+.s6 .rays{opacity:.6;animation-duration:2.5s;width:760px;height:760px;margin:-380px 0 0 -380px}
+.s0 b i{animation:sad .7s ease-out both}@keyframes sad{from{opacity:0;transform:translateY(-20px)}to{transform:translateY(0)}}
 .rbox{animation:boxUp .5s 1.4s both!important;padding:0;max-height:min(56vh,430px);overflow:auto}
 .rh{display:flex;align-items:center;gap:8px;padding:8px 14px;color:#111;position:sticky;top:0}
 .rh b{font-family:"Pixelify Sans",monospace;font-size:20px}.rh strong{margin-left:auto;font-family:"Pixelify Sans",monospace;font-size:24px}
@@ -171,17 +200,17 @@ const UI={
 en:{tag:'the daily kick-off',intro:'Seven football prompts. The rarer your answer, the further you shoot.',rules:['25 seconds per prompt. Any valid answer scores, but obvious picks barely move the ball.','Write in any language and don’t stress the spelling: “Allemagne”, “Brasil” or “mbape” all count.','Any correct answer can count: if it’s unusual, the VAR (an AI referee) checks it and tells you why if it doesn’t.','After each prompt you’ll see an answer for every tier.'],start:'Kick off',again:'See today’s match',unl:'Unlimited ∞',match:'Match',streak:'Streak',prompt:'Prompt',ph:'Type a rare answer…',nope:'isn’t on our list. Try another.',time:'Time’s up',next:'Next prompt',ft:'Full time',ex:'An answer for every tier',you:'you',ft2:'Full time',share:'Share result',copied:'Copied!',home:'Home',pts:'pts',noans:'No answer',st0:'warming up',st1:'in play',st2:'final score',
  flav:['The whistle blew before you shot.','Everyone said that one.','Pretty common pick.','Decent pick.','Nicely hidden.','Very few would get that.','Nobody saw that coming!'],
  verdict:[[600,'Hall of fame.'],[420,'Top-corner finish.'],[250,'Solid build-up play.'],[0,'Plenty of tap-ins today.']],
- tiers:['Time’s up','Tap-in','Header','Volley','Screamer','Bicycle kick','Golazion'],
+ tiers:['Time’s up','Tap-in','Header','Volley','Screamer','Bicycle kick','One in a Golazion'],
  note:'A daily football rarity game. Rarity tiers are our own estimates; answers outside our list are judged by an AI referee.'},
 fr:{tag:'le coup d’envoi du jour',intro:'Sept questions foot. Plus ta réponse est rare, plus ta frappe va loin.',rules:['25 secondes par question. Toute bonne réponse marque, mais les évidences font à peine bouger le ballon.','Écris dans n’importe quelle langue, sans stresser l’orthographe : « Germany », « Brasil » ou « mbape » passent.','Toute bonne réponse peut compter : si elle est inhabituelle, la VAR (un arbitre IA) la vérifie et t’explique pourquoi si elle est refusée.','Après chaque question, tu vois une réponse pour chaque palier.'],start:'Coup d’envoi',again:'Voir le match du jour',unl:'Illimité ∞',match:'Match',streak:'Série',prompt:'Question',ph:'Écris une réponse rare…',nope:'n’est pas sur notre liste. Essaie autre chose.',time:'Temps écoulé',next:'Question suivante',ft:'Fin du match',ex:'Une réponse pour chaque palier',you:'toi',ft2:'Fin du match',share:'Partager',copied:'Copié !',home:'Accueil',pts:'pts',noans:'Pas de réponse',st0:'échauffement',st1:'en jeu',st2:'score final',
  flav:['L’arbitre a sifflé avant ta frappe.','Tout le monde a dit ça.','Réponse assez courante.','Bon choix.','Bien cachée.','Très peu de gens trouvent ça.','Personne ne l’avait vue venir !'],
  verdict:[[600,'Panthéon du foot.'],[420,'Lucarne !'],[250,'Belle construction.'],[0,'Beaucoup de buts faciles aujourd’hui.']],
- tiers:['Temps écoulé','But facile','Tête','Volée','Frappe de mule','Retourné','Golazion'],
+ tiers:['Temps écoulé','But facile','Tête','Volée','Frappe de mule','Retourné','Une sur un Golazion'],
  note:'Un jeu foot quotidien de réponses rares. Les paliers de rareté sont nos estimations ; les réponses hors de notre liste sont jugées par un arbitre IA.'},
 es:{tag:'el saque inicial del día',intro:'Siete preguntas de fútbol. Cuanto más rara tu respuesta, más lejos llega el disparo.',rules:['25 segundos por pregunta. Toda respuesta válida suma, pero las obvias apenas mueven el balón.','Escribe en cualquier idioma y sin miedo a la ortografía: “Germany”, “Brésil” o “mbape” valen.','Cualquier respuesta correcta puede valer: si es inusual, el VAR (un árbitro IA) la revisa y te explica por qué si no vale.','Tras cada pregunta verás una respuesta de cada nivel.'],start:'Saque inicial',again:'Ver el partido de hoy',unl:'Ilimitado ∞',match:'Partido',streak:'Racha',prompt:'Pregunta',ph:'Escribe una respuesta rara…',nope:'no está en nuestra lista. Prueba otra.',time:'Se acabó el tiempo',next:'Siguiente',ft:'Final del partido',ex:'Una respuesta de cada nivel',you:'tú',ft2:'Final',share:'Compartir',copied:'¡Copiado!',home:'Inicio',pts:'pts',noans:'Sin respuesta',st0:'calentando',st1:'en juego',st2:'resultado final',
  flav:['Pitaron antes de tu disparo.','Todo el mundo dijo eso.','Respuesta bastante común.','Buena elección.','Bien escondida.','Muy poca gente la saca.','¡Nadie la vio venir!'],
  verdict:[[600,'Salón de la fama.'],[420,'¡Por la escuadra!'],[250,'Buena elaboración.'],[0,'Muchos goles fáciles hoy.']],
- tiers:['Tiempo','Gol fácil','Cabezazo','Volea','Zapatazo','Chilena','Golazion'],
+ tiers:['Tiempo','Gol fácil','Cabezazo','Volea','Zapatazo','Chilena','Una entre un Golazion'],
  note:'Un juego diario de fútbol de respuestas raras. Los niveles de rareza son estimaciones nuestras; las respuestas fuera de nuestra lista las juzga un árbitro IA.'}};
 const TIERS=[{p:0,c:'#7d8b84',i:'✕',bar:0},{p:10,c:'#c9d3cc',i:'•',bar:92},{p:15,c:'#7cc6ff',i:'▲',bar:60},{p:30,c:'#6fe08a',i:'◆',bar:32},{p:60,c:'#ffd23f',i:'✦',bar:14},{p:85,c:'#ff9a4d',i:'✸',bar:5},{p:100,c:'#ff6fae',i:'★',bar:1.5}];
 const EMO=['⬛','⬜','🟦','🟩','🟨','🟧','🟥'];
@@ -248,7 +277,7 @@ const LINE={en:'Seven prompts a day, same for everyone. Rare answers fly further
 /* ================= STADIUM CANVAS ================= */
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 let W,H,skyB,standB,pT,ballY,gR,x0,stars=[],fans=[],players=[],parts=[],rockets=[],flashes=[],trail=[],dust=[];
-let exc=.15,shake=0,waveX=-99,ledFlash=null,ledT=0,gloom=0,netB=0,kick=null,t=0,last=performance.now();
+let GOLD=store.get('golazion-goldball')===true,flash=0,exc=.15,shake=0,waveX=-99,ledFlash=null,ledT=0,gloom=0,netB=0,kick=null,t=0,last=performance.now();
 const ball={x:0,z:0,rot:0,wob:0};let scoreTarget=0;
 const SK=['#f1c7a0','#d89a6a','#a8693f','#6b4226','#ffd9b8'];
 const TEAM=[['#3b82f6','#e8eefc'],['#ef4444','#ffd23f']];
@@ -297,7 +326,7 @@ function draw(now){
   for(const side of [0,1]){const tx=side?W-10:6,ty=skyB-26;R(tx+3,ty+6,2,standB-ty,'#3a3f6e');
     const fl=.85+.15*Math.sin(t*23+side*2)*Math.sin(t*7);
     for(let i=0;i<3;i++)for(let j=0;j<2;j++)R(tx+i*3-1,ty+j*3,2,2,`rgba(255,252,225,${fl})`);
-    const sw=Math.sin(t*.6+side*3)*W*.06;cx.fillStyle=`rgba(255,250,215,${.05+exc*.05})`;cx.beginPath();cx.moveTo(tx+3,ty+3);cx.lineTo((side?W*.18:W*.62)+sw,H);cx.lineTo((side?W*.42:W*.86)+sw,H);cx.closePath();cx.fill()}
+    const sw=Math.sin(t*.6+side*3)*W*.06;cx.fillStyle=kick&&kick.tier===6?`hsla(${(t*500+side*180)%360},100%,70%,.16)`:`rgba(255,250,215,${.05+exc*.05})`;cx.beginPath();cx.moveTo(tx+3,ty+3);cx.lineTo((side?W*.18:W*.62)+sw,H);cx.lineTo((side?W*.42:W*.86)+sw,H);cx.closePath();cx.fill()}
   // LED boards
   ledT+=dt*(.4+exc);
   for(let x=0;x<W;x+=8){const k=((x/8|0)+(ledT/4|0))%4;R(x,standB,8,5,ledFlash&&ledFlash.l>0?(k%2?ledFlash.c:'#111'):['#ff4d6d','#ffd23f','#3b82f6','#111'][k])}
@@ -313,18 +342,32 @@ function draw(now){
   for(const p of players){const tgt=p.gk?ballY-6+Math.sin(t*1.5)*5:null;
     if(p.gk){p.y+=(tgt-p.y)*.04*dt}else{const tx=Math.min(gR-16,Math.max(8,ball.x+(p.team?14:-14)+Math.sin(t*.7+p.ph)*20));p.x+=Math.sign(tx-p.x)*Math.min(Math.abs(tx-p.x),p.sp*dt*(1+exc));}
     const run=(t*10+p.ph|0)%2,c=p.team===2?'#22c55e':TEAM[p.team][0];
-    if(exc>.7&&!p.gk){p.jy=Math.abs(Math.sin(t*9+p.ph))*3}else p.jy=0;
+    if(p.jump){}else if(exc>.7&&!p.gk){p.jy=Math.abs(Math.sin(t*9+p.ph))*3}else p.jy=0;
     const px=p.x|0,py=(p.y-p.jy)|0;R(px-1,py+7,4,1,'rgba(0,0,0,.25)');R(px,py,2,2,'#f1c7a0');R(px-1,py+2,4,3,c);R(px-1+run,py+5,1,2,'#111');R(px+2-run,py+5,1,2,'#111')}
   // ball
-  if(kick){const k=Math.min(1,(now-kick.t0)/kick.dur),e=1-Math.pow(1-k,3);ball.x=kick.fx+(kick.tx-kick.fx)*e;ball.z=kick.h*4*k*(1-k)+(k>.8?Math.abs(Math.sin((k-.8)*15))*kick.h*.08:0);ball.rot+=dt*.6*(1-k);
-    trail.push({x:ball.x,y:ballY-ball.z,l:1,c:kick.c});if(k>=1){kick=null;if(scoreTarget>=700){netB=3;shake=4;burst(gR+3,ballY-4,30,['#fff','#ffd23f'],1,.02)}}}
+  if(kick){const k=Math.min(1,(now-kick.t0)/kick.dur),tr=kick.tier,dx=kick.tx-kick.fx;let e=1-Math.pow(1-k,3),z=0,dy=0;
+    if(tr===1){z=Math.abs(Math.sin(k*Math.PI*3))*6*(1-k)}
+    else if(tr===2){z=k<.5?Math.sin(k/.5*Math.PI)*34:Math.sin((k-.5)/.5*Math.PI)*16;if(k>.45&&k<.52&&!kick.hd){kick.hd=1;const pl=players.filter(p=>!p.gk).sort((a,b)=>Math.abs(a.x-ball.x)-Math.abs(b.x-ball.x))[0];if(pl){pl.x=ball.x;pl.jump=1}burst(ball.x,ballY-34,10,['#fff','#7cc6ff'],.9,0)}}
+    else if(tr===3){e=k;z=Math.sin(k*Math.PI)*9;dy=Math.sin(k*Math.PI*2)*3}
+    else if(tr===4){e=1-Math.pow(1-k,4);z=Math.sin(k*Math.PI)*20+(k>.85?Math.abs(Math.sin((k-.85)*25))*3:0);if(Math.random()<.9)for(let q=0;q<3;q++)parts.push({x:ball.x-dx*.02+(Math.random()-.5)*3,y:ballY+dy-z+(Math.random()-.5)*3,vx:-Math.sign(dx||1)*(.3+Math.random()*.6),vy:-.2-Math.random()*.3,l:.7,c:['#ff4d00','#ff9a00','#ffd23f','#fff3b0'][q+(Math.random()*2|0)],g:-.003,s:2})}
+    else if(tr===5){const lp=Math.sin(k*Math.PI*2);e=e-lp*.12*(1-k);z=Math.sin(k*Math.PI)*46+Math.max(0,lp)*18;dy=-Math.sin(k*Math.PI)*4}
+    else if(tr===6){e=k<.55?k/.55*.35:.35+(1-Math.pow(1-(k-.55)/.45,3))*.65;dy=k<.55?Math.sin(k/.55*Math.PI*5)*12:0;z=k<.55?Math.abs(Math.sin(k*40))*3:Math.sin((k-.55)/.45*Math.PI)*58;if(k>.55&&!kick.fl){kick.fl=1;flash=1;shake=7}if(Math.random()<.7)parts.push({x:ball.x+(Math.random()-.5)*6,y:ballY+dy-z+(Math.random()-.5)*6,vx:(Math.random()-.5)*.3,vy:.2,l:1,c:Math.random()<.5?'#ffd23f':'#fff',g:.01,s:1})}
+    ball.x=kick.fx+dx*e;ball.z=z;ball.dy=dy;ball.rot+=dt*(.4+tr*.25)*(1-k*.7);
+    const hue=(t*400)%360;trail.push({x:ball.x,y:ballY+dy-z,l:1,c:tr===5?`hsl(${hue},100%,65%)`:tr===4?(Math.random()<.5?'#ff9a00':'#ffd23f'):tr===6?'#ffd23f':kick.c,big:tr>=4});
+    if(tr===3&&Math.random()<.6)for(let q=1;q<4;q++)R(ball.x-Math.sign(dx||1)*(6+q*5),ballY+dy-z-2+q*1.5,4,1,'rgba(255,255,255,.5)');
+    if(k>=1){kick=null;ball.dy=0;if(tr>=3)burst(ball.x,ballY,6+tr*3,['#5fbf6a','#fff'],.8,.03);if(scoreTarget>=700){netB=3;shake=4;burst(gR+3,ballY-4,30,['#fff','#ffd23f'],1,.02)}}}
+  else{ball.dy=(ball.dy||0)*.9;ball.z=Math.abs(Math.sin(t*3.2))*(3+exc*6);ball.x+=Math.sin(t*1.3)*.08*dt;ball.rot+=dt*.05}
   if(ball.wob>0){ball.wob-=dt*.03}
-  for(const p of trail){p.l-=.05*dt;R(p.x,p.y,2,2,p.c+Math.round(Math.max(0,p.l)*200).toString(16).padStart(2,'0'))}trail=trail.filter(p=>p.l>0);
-  const bxp=Math.round(ball.x+Math.sin(ball.wob*20)*ball.wob*3),byp=Math.round(ballY-ball.z);
-  R(bxp-3,ballY+4,7,1,'rgba(0,0,0,.35)');R(bxp-2,byp-3,5,7,'#fff');R(bxp-3,byp-2,7,5,'#fff');const fr=(ball.rot|0)%3;R(bxp-1,byp-1,2,2,'#14182e');if(fr==0){R(bxp-3,byp,1,1,'#14182e');R(bxp+2,byp-2,1,1,'#14182e');R(bxp,byp+3,1,1,'#14182e')}else if(fr==1){R(bxp+3,byp,1,1,'#14182e');R(bxp-2,byp-2,1,1,'#14182e');R(bxp-1,byp+3,1,1,'#14182e')}else{R(bxp,byp-3,1,1,'#14182e');R(bxp-3,byp+1,1,1,'#14182e');R(bxp+2,byp+2,1,1,'#14182e')}
+  for(const p of players)if(p.jump){p.jump-=dt*.04;p.jy=Math.sin(Math.max(0,p.jump)*Math.PI)*10;if(p.jump<=0)p.jump=0}
+  for(const p of trail){p.l-=.05*dt;if(p.c[0]==='h'){cx.globalAlpha=Math.max(0,p.l);R(p.x,p.y,p.big?3:2,p.big?3:2,p.c);cx.globalAlpha=1}else R(p.x,p.y,p.big?3:2,p.big?3:2,p.c+Math.round(Math.max(0,p.l)*200).toString(16).padStart(2,'0'))}trail=trail.filter(p=>p.l>0);
+  const bxp=Math.round(ball.x+Math.sin(ball.wob*20)*ball.wob*3),byp=Math.round(ballY+(ball.dy||0)-ball.z);
+  if(kick&&kick.tier===6){cx.fillStyle='rgba(255,210,63,.35)';cx.beginPath();cx.arc(bxp,byp,7+Math.sin(t*20)*2,0,6.28);cx.fill()}
+  R(bxp-3,ballY+(ball.dy||0)+4,Math.max(3,7-ball.z/8),1,'rgba(0,0,0,.35)');const BC=GOLD?'#ffd23f':'#fff',BD=GOLD?'#a86b00':'#14182e';if(GOLD){cx.fillStyle='rgba(255,210,63,.25)';cx.beginPath();cx.arc(bxp,byp,6,0,6.28);cx.fill()}R(bxp-2,byp-3,5,7,BC);R(bxp-3,byp-2,7,5,BC);const fr=(ball.rot|0)%3;R(bxp-1,byp-1,2,2,BD);if(fr==0){R(bxp-3,byp,1,1,BD);R(bxp+2,byp-2,1,1,BD);R(bxp,byp+3,1,1,BD)}else if(fr==1){R(bxp+3,byp,1,1,BD);R(bxp-2,byp-2,1,1,BD);R(bxp-1,byp+3,1,1,BD)}else{R(bxp,byp-3,1,1,BD);R(bxp-3,byp+1,1,1,BD);R(bxp+2,byp+2,1,1,BD)}
+  if(GOLD&&Math.random()<.12*dt)parts.push({x:bxp+(Math.random()-.5)*8,y:byp+(Math.random()-.5)*8,vx:0,vy:-.15,l:.8,c:'#fff6c8',g:0,s:1});
   // particles
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.cf){p.ph+=.1*dt;p.x+=Math.sin(p.ph)*.3}p.l-=(p.cf?.004:.018)*dt;const a=Math.max(0,Math.min(1,p.l));cx.globalAlpha=a;R(p.x,p.y,p.s,p.cf?(Math.sin(p.ph)>0?2:1):p.s,p.c);if(p.ss)for(let i=1;i<6;i++)R(p.x-i*1.6,p.y-i*.5,1,1,'rgba(255,255,255,'+(.6-i*.1)+')');cx.globalAlpha=1}
   parts=parts.filter(p=>p.l>0&&p.y<H+4);
+  if(flash>0.02){cx.fillStyle=`rgba(255,250,220,${flash*.7})`;cx.fillRect(0,0,W,H);flash*=Math.pow(.9,dt)}
   // night vignette when gloomy
   if(gloom>.05){cx.fillStyle=`rgba(5,6,26,${gloom*.45})`;cx.fillRect(0,0,W,H)}
   cx.restore();
@@ -333,12 +376,13 @@ function draw(now){
 function celebrate(tier,from,to){
   const C=TIERS[tier].c;
   if(!tier){ball.wob=1;gloom=1;exc=.05;shake=1;return}
-  kick={t0:performance.now(),dur:1300,fx:from,tx:to,h:14+tier*7,c:C};
+  kick={t0:performance.now(),dur:[0,1000,1400,900,1100,1700,2300][tier],fx:from,tx:to,h:14+tier*7,c:C,tier};
   exc=Math.min(1,.25+tier*.14);shake=tier*1.2;ledFlash={c:C,l:2};
   burst(from,ballY,8+tier*3,['#5fbf6a','#2e7d3a'],.8,.03);
   if(tier>=3)confetti(tier*18);
   if(tier>=5){for(let i=0;i<(tier===6?6:2);i++)setTimeout(rocket,i*280)}
-  if(tier===6)waveX=-10;
+  if(tier===6){waveX=-10;setTimeout(()=>{confetti(140);for(let i=0;i<4;i++)setTimeout(rocket,i*200)},1300)}
+  if(tier===4)setTimeout(()=>{for(let i=0;i<20;i++)flashes.push({x:Math.random()*W|0,y:skyB+6+Math.random()*(standB-skyB-10)|0,l:1})},500);
 }
 addEventListener('resize',resize);resize();requestAnimationFrame(draw);
 
@@ -390,12 +434,17 @@ let DB=null,ME=null,plays=[],unsub=null,wq=Promise.resolve(),liveTried=false;
 const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
 ME=store.get('golazion-uid');if(!ME){ME=rid();store.set('golazion-uid',ME)}
 let SECRET=store.get('golazion-secret');if(!SECRET){SECRET=rid()+rid();store.set('golazion-secret',SECRET)}
-async function pull(){try{const r=await fetch('/api/today?date='+encodeURIComponent(today),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();plays=(Array.isArray(d)?d:[]).filter(p=>p&&Array.isArray(p.picks));DB=true}catch(e){if(!DB)DB=null}liveTried=true;onPlays()}
+async function pull(){try{const r=await fetch('/api/today?date='+encodeURIComponent(today),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();plays=(Array.isArray(d)?d:[]).filter(p=>p&&Array.isArray(p.picks));DB=true;syncMine()}catch(e){if(!DB)DB=null}liveTried=true;onPlays()}
+function syncMine(){const mine=plays.find(p=>p.uid===ME);if(!mine)return;const res=mine.picks.map(x=>({tier:x.t|0,ans:x.a||'',qi:x.qi}));
+  if(mine.done&&!store.get('golazion-'+today)){store.set('golazion-'+today,{ids:dailyIds(),res});if(view==='home')home()}
+  else if(!mine.done){const pg=store.get('golazion-prog-'+today);if(!pg||!pg.res||pg.res.length<res.length)store.set('golazion-prog-'+today,{ids:dailyIds(),res})}}
+function forfeit(){if(view==='ask'&&G&&G.mode==='daily'&&G.res.length===G.i&&G.i<7){const p=P[G.ids[G.i]];G.res.push({tier:0,ans:'',qi:p.qi});store.set('golazion-prog-'+G.day,{ids:G.ids,res:G.res});if(G.res.length===7)store.set('golazion-'+G.day,{ids:G.ids,res:G.res});saveProgress()}}
+addEventListener('pagehide',forfeit);
 function subscribe(){plays=[];pull()}
 setInterval(()=>{if(!document.hidden)pull()},6000);
 pull();
-function saveProgress(){if(!ME||!G||G.mode!=='daily')return;const doc={uid:ME,date:today,name:(store.get('golazion-nick')||'').slice(0,16),score:total(),picks:G.res.map(r=>({qi:r.qi,a:r.ans,t:r.tier})),done:G.res.length===7,ts:Date.now()};
-  wq=wq.then(()=>fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...doc,secret:SECRET})})).then(()=>pull()).catch(()=>{})}
+function saveProgress(){if(!ME||!G||G.mode!=='daily')return;const doc={uid:ME,date:today,name:(ACCT?ACCT.username:(store.get('golazion-nick')||'')).slice(0,16),score:total(),picks:G.res.map(r=>({qi:r.qi,a:r.ans,t:r.tier})),done:G.res.length===7,ts:Date.now()};
+  wq=wq.then(()=>fetch('/api/play',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...doc,secret:SECRET})})).then(()=>pull()).catch(()=>{})}
 function pct(qi,name){const ans=plays.filter(p=>p.picks.some(x=>x.qi===qi&&x.a));const n=ans.length;if(!n)return{n:0};const c=ans.filter(p=>p.picks.some(x=>x.qi===qi&&x.a===name)).length;return{n,p:c/n*100}}
 const fmtP=p=>p>0&&p<1?'<1%':Math.round(p)+'%';
 function paintPct(){document.querySelectorAll('[data-pq]').forEach(el=>{const r=pct(+el.dataset.pq,el.dataset.pn);el.textContent=r.n?fmtP(r.p):'—';const bar=el.parentElement.querySelector('.bar i');if(bar&&r.n>=3)bar.style.setProperty('--w',Math.max(2,r.p)+'%')});
@@ -403,7 +452,7 @@ function paintPct(){document.querySelectorAll('[data-pq]').forEach(el=>{const r=
 function onPlays(){if(view==='reveal')paintPct();if(view==='lb')drawBoard();const pc=document.getElementById('pcount');if(pc)pc.textContent=DB?X().players(plays.length):''}
 function untilNext(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const left=86400-((+p.hour%24)*3600+(+p.minute)*60+(+p.second));const h=left/3600|0,m=left%3600/60|0,s2=left%60;return h+':'+String(m).padStart(2,'0')+':'+String(s2).padStart(2,'0')}
 setInterval(()=>{document.querySelectorAll('.cd b').forEach(b=>b.textContent=untilNext());const d=dayStr(new Date());if(d!==today){today=d;matchNo=Math.floor((new Date(today+'T12:00:00')-new Date('2026-12-07T12:00:00'))/864e5)+1;subscribe();if(view==='home'||view==='lb')home()}},1000);
-function board(){view='lb';bot.innerHTML='';mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span><span class="live"></span>${esc(X().lb.replace('🏆 ',''))}</span><span>${esc(T().match)} #${matchNo}</span></div><div id="lbx"></div><div class="cd">${esc(X().cd)} <b>${untilNext()}</b></div><button class="ghost" id="bk" style="margin-top:10px">${esc(X().back)}</button></div>`;
+function board(){view='lb';clearInterval(timer);setTimeout(renderNav);bot.innerHTML='';mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span><span class="live"></span>${esc(X().lb.replace('🏆 ',''))}</span><span>${esc(T().match)} #${matchNo}</span></div><div id="lbx"></div><div class="cd">${esc(X().cd)} <b>${untilNext()}</b></div><button class="ghost" id="bk" style="margin-top:10px">${esc(X().back)}</button></div>`;
   document.getElementById('bk').onclick=()=>{G&&G.res.length===7?end():home()};drawBoard()}
 function drawBoard(){const el=document.getElementById('lbx');if(!el)return;
   if(!DB){el.innerHTML=`<p class="flav" style="margin-top:10px">${esc(liveTried?X().off:'…')}</p>`;return}
@@ -420,6 +469,8 @@ async function referee(p,v){
   return null}
 
 /* ================= GAME UI ================= */
+const GB={en:'🏆 You unlocked the GOLDEN BALL!',fr:'🏆 Tu as débloqué le BALLON D’OR !',es:'🏆 ¡Desbloqueaste el BALÓN DE ORO!'};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}
 let L=store.get('golazion-lang')||((navigator.language||'en').slice(0,2));if(!UI[L])L='en';
 const sel=document.getElementById('lang');sel.value=L;
 const T=()=>UI[L];
@@ -438,23 +489,55 @@ const pips=n=>`<span class="pips">${[...Array(7)].map((_,i)=>`<i class="${i<n?'o
 const streak=()=>{let n=0,d=Date.now();for(;;){if(!store.get('golazion-'+dayStr(new Date(d))))break;n++;d-=864e5}return n};
 function resetBall(){scoreTarget=0;kick=null;ball.x=posX(0);ball.z=0}
 
+const NV={en:{home:'Menu',daily:'Daily',unl:'Unlimited',lb:'Ranking',acct:'Account',login:'Log in',signup:'Sign up',user:'Username',pass:'Password',logout:'Log out',why:'An account keeps your name, scores and streak on every device.',as:'Playing as',games:'Matches',best:'Best',avg:'Average',streak:'Streak',gol:'Golazions',bunl:'Best ∞ run',recent:'Recent daily matches',none:'No finished daily match yet.',errs:{bad_username:'Username: 3–16 letters, numbers or _.',bad_password:'Password: at least 6 characters.',taken:'That username is taken.',wrong:'Wrong username or password.',server:'Something went wrong. Try again.'},resume:'Resume today’s match'},
+fr:{home:'Menu',daily:'Du jour',unl:'Illimité',lb:'Classement',acct:'Compte',login:'Connexion',signup:'Créer un compte',user:'Pseudo',pass:'Mot de passe',logout:'Déconnexion',why:'Un compte garde ton pseudo, tes scores et ta série sur tous tes appareils.',as:'Tu joues en tant que',games:'Matchs',best:'Record',avg:'Moyenne',streak:'Série',gol:'Golazions',bunl:'Record ∞',recent:'Derniers matchs du jour',none:'Aucun match du jour terminé pour l’instant.',errs:{bad_username:'Pseudo : 3 à 16 lettres, chiffres ou _.',bad_password:'Mot de passe : au moins 6 caractères.',taken:'Ce pseudo est déjà pris.',wrong:'Pseudo ou mot de passe incorrect.',server:'Un problème est survenu. Réessaie.'},resume:'Reprendre le match du jour'},
+es:{home:'Menú',daily:'Del día',unl:'Ilimitado',lb:'Ranking',acct:'Cuenta',login:'Entrar',signup:'Crear cuenta',user:'Usuario',pass:'Contraseña',logout:'Cerrar sesión',why:'Una cuenta guarda tu nombre, puntos y racha en todos tus dispositivos.',as:'Juegas como',games:'Partidos',best:'Récord',avg:'Media',streak:'Racha',gol:'Golazions',bunl:'Récord ∞',recent:'Últimos partidos del día',none:'Aún no has terminado un partido del día.',errs:{bad_username:'Usuario: 3 a 16 letras, números o _.',bad_password:'Contraseña: mínimo 6 caracteres.',taken:'Ese usuario ya existe.',wrong:'Usuario o contraseña incorrectos.',server:'Algo salió mal. Inténtalo de nuevo.'},resume:'Seguir el partido de hoy'}};
+const N=()=>NV[L];
+let ACCT=store.get('golazion-acct');
+const navEl=document.getElementById('nav');
+function renderNav(){const cur=view==='home'?'home':view==='lb'?'lb':view==='acct'?'acct':G?(G.mode==='daily'?'daily':'unl'):'home';
+  const items=[['home','🏠'],['daily','📅'],['unl','∞'],['lb','🏆'],['acct',ACCT?'👤':'🔑']];
+  navEl.innerHTML=items.map(([k,i])=>`<button data-k="${k}" class="${k===cur?'on':''}" aria-label="${esc(N()[k])}">${i} <span class="t">${esc(k==='acct'&&ACCT?ACCT.username:N()[k])}</span></button>`).join('')}
+navEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;forfeit();clearInterval(timer);const k=b.dataset.k;
+  if(k==='home')home();else if(k==='daily')playDaily();else if(k==='unl')start('practice');else if(k==='lb')board();else if(k==='acct')account()});
+function playDaily(){const done=store.get('golazion-'+today);if(done){G={mode:'daily',ids:done.ids,res:done.res,i:7};scoreTarget=total();ball.x=posX(scoreTarget);setScore();end();return}start('daily')}
+const acctCall=async body=>{try{const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));return r.ok?d:{error:d.error||'server'}}catch(e){return{error:'server'}}};
+function setAcct(d){ACCT={username:d.username};store.set('golazion-acct',ACCT);ME=d.uid;SECRET=d.secret;store.set('golazion-uid',ME);store.set('golazion-secret',SECRET);pull()}
+let acctTab='signup';
+async function account(){view='acct';clearInterval(timer);G=null;bot.innerHTML='';renderNav();const n=N();
+  if(!ACCT){mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span>${esc(n.acct)}</span></div><p class="flav" style="margin-top:8px">${esc(n.why)}</p>
+    <div class="tabs"><button id="tS" class="${acctTab==='signup'?'on':''}">${esc(n.signup)}</button><button id="tL" class="${acctTab==='login'?'on':''}">${esc(n.login)}</button></div>
+    <form class="form" id="af"><input id="au" autocomplete="username" maxlength="16" placeholder="${esc(n.user)}" aria-label="${esc(n.user)}" value="${esc(store.get('golazion-nick')||'')}"><input id="ap" type="password" autocomplete="${acctTab==='signup'?'new-password':'current-password'}" maxlength="100" placeholder="${esc(n.pass)}" aria-label="${esc(n.pass)}"><button class="go" style="animation:none">${esc(acctTab==='signup'?n.signup:n.login)}</button><div class="msg bad" id="am"></div></form></div>`;
+    document.getElementById('tS').onclick=()=>{acctTab='signup';account()};document.getElementById('tL').onclick=()=>{acctTab='login';account()};
+    document.getElementById('af').onsubmit=async e=>{e.preventDefault();const am=document.getElementById('am');am.textContent='…';
+      const d=await acctCall({action:acctTab,username:document.getElementById('au').value.trim(),password:document.getElementById('ap').value,uid:ME,secret:SECRET});
+      if(d.error){am.textContent=n.errs[d.error]||n.errs.server;S.wrong();return}S.tier(3);setAcct(d);account()};return}
+  mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span>👤 ${esc(ACCT.username)}</span><span>${esc(n.acct)}</span></div><div id="pf"><p class="flav" style="margin-top:10px">…</p></div><button class="ghost" id="lo" style="margin-top:12px">${esc(n.logout)}</button></div>`;
+  document.getElementById('lo').onclick=()=>{ACCT=null;store.set('golazion-acct',null);ME=rid();SECRET=rid()+rid();store.set('golazion-uid',ME);store.set('golazion-secret',SECRET);pull();account()};
+  const d=await acctCall({action:'profile',uid:ME,secret:SECRET});const pf=document.getElementById('pf');if(!pf)return;
+  if(d.error){pf.innerHTML=`<p class="flav bad">${esc(n.errs.server)}</p>`;return}
+  const ps=(d.plays||[]).filter(p=>p.done),sc=ps.map(p=>p.score|0);
+  let st=0;{let day=Date.now();const set=new Set(ps.map(p=>p.date));if(!set.has(dayStr(new Date(day))))day-=864e5;while(set.has(dayStr(new Date(day)))){st++;day-=864e5}}
+  const gol=ps.reduce((a,p)=>a+p.picks.filter(x=>(x.t|0)===6).length,0);if(gol>0&&!GOLD){GOLD=true;store.set('golazion-goldball',true)}
+  pf.innerHTML=`<div class="stats"><div><b>${ps.length}</b><span>${esc(n.games)}</span></div><div><b>${sc.length?Math.max(...sc):0}</b><span>${esc(n.best)}</span></div><div><b>${sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length):0}</b><span>${esc(n.avg)}</span></div><div><b>${st} 🔥</b><span>${esc(n.streak)}</span></div><div><b>${gol}</b><span>${esc(n.gol)}</span></div><div><b>${d.best_unl|0}</b><span>${esc(n.bunl)}</span></div></div>
+  <div class="ex">${esc(n.recent)}</div>${ps.length?`<table><tbody>${ps.slice(0,10).map(p=>`<tr><td>${esc(p.date)}<br><span style="font-size:12px">${p.picks.map(x=>EMO[x.t|0]||'⬛').join('')}</span></td><td class="n">${p.score|0}</td></tr>`).join('')}</tbody></table>`:`<p class="flav">${esc(n.none)}</p>`}`}
 function home(){
   view='home';clearInterval(timer);G=null;resetBall();setScore();const u=T();
   const done=store.get('golazion-'+today);
   mid.innerHTML=`<div class="box hero"><h1>GOLAZION</h1><div class="tg">${u.tag}</div><div class="ln">${LINE[L]}</div>
   <button class="go" id="go">${done?u.again:'⚽ '+u.start}</button>
-  <input class="nick" id="nick" maxlength="16" placeholder="${esc(X().nick)}" aria-label="${esc(X().nick)}" value="${esc(store.get('golazion-nick')||'')}">
+  ${ACCT?`<div class="who">${esc(N().as)} <b>${esc(ACCT.username)}</b></div>`:`<input class="nick" id="nick" maxlength="16" placeholder="${esc(X().nick)}" aria-label="${esc(X().nick)}" value="${esc(store.get('golazion-nick')||'')}"><div class="who"><a href="#" id="toAcct" style="color:var(--led)">🔑 ${esc(N().signup)}</a></div>`}
   <div class="row2"><span>${u.match} #${matchNo} · ${u.streak} ${streak()} 🔥</span><span style="display:flex;gap:6px"><button class="ghost" id="lbb">${esc(X().lb)}</button><button class="ghost" id="prac">${u.unl}</button></span></div>
   <div class="cd">${esc(X().cd)} <b>${untilNext()}</b> · <span id="pcount">${DB?esc(X().players(plays.length)):''}</span></div>
   <details><summary>${HOW[L]}</summary><ul>${u.rules.map(r=>`<li>${r}</li>`).join('')}</ul>
   <div class="tl">${[1,2,3,4,5,6].map(t=>`<div>${ic(t)}<span style="color:${TIERS[t].c}">${tname(t)}</span><span>+${TIERS[t].p}</span></div>`).join('')}</div></details>
   <p class="note">${u.note}</p></div>`;
   bot.innerHTML='';
-  document.getElementById('go').onclick=done?()=>{G={mode:'daily',ids:done.ids,res:done.res,i:7};scoreTarget=total();ball.x=posX(scoreTarget);setScore();end()}:()=>start('daily');
+  const prog=store.get('golazion-prog-'+today);if(!done&&prog&&prog.res&&prog.res.length)document.getElementById('go').textContent='⚽ '+N().resume;document.getElementById('go').onclick=playDaily;
   document.getElementById('prac').onclick=()=>start('practice');
-  document.getElementById('lbb').onclick=board;document.getElementById('nick').oninput=e=>store.set('golazion-nick',e.target.value.slice(0,16));
+  document.getElementById('lbb').onclick=board;const nk=document.getElementById('nick');if(nk)nk.oninput=e=>store.set('golazion-nick',e.target.value.slice(0,16));const ta=document.getElementById('toAcct');if(ta)ta.onclick=e=>{e.preventDefault();acctTab='signup';account()};renderNav();
 }
-function start(mode){S.init();S.whistle(1,.5);S.cheer(1);G={mode,ids:mode==='daily'?dailyIds():pick7(Math.random),res:[],i:0,day:today};resetBall();setScore();exc=.8;confetti(20);ask()}
+function start(mode){S.init();S.whistle(1,.5);S.cheer(1);G={mode,ids:mode==='daily'?dailyIds():pick7(Math.random),res:[],i:0,day:today};const pg=mode==='daily'&&store.get('golazion-prog-'+today);resetBall();if(pg&&pg.res&&pg.res.length&&pg.res.length<7){G.res=pg.res;G.i=pg.res.length;scoreTarget=total();ball.x=posX(scoreTarget)}setScore();exc=.8;confetti(20);renderNav();ask()}
 function ask(){
   if(UNL()&&G.i>=G.ids.length-1)refill();
   view='ask';const u=T(),p=P[G.ids[G.i]];let left=25,used=0,seg=Date.now(),run=true,busy=false;const el=()=>used+(run?Date.now()-seg:0);
@@ -488,10 +571,11 @@ function reveal(p,a,skipped){
   const prevT=total()-TIERS[tier].p,newT=total(),goal=UNL()&&Math.floor(newT/700)>Math.floor(prevT/700);
   if(UNL()){scoreTarget=goal?700:newT%700;celebrate(tier,from,posX(scoreTarget));if(goal)setTimeout(()=>{scoreTarget=newT%700;kick=null;ball.x=posX(0);ball.z=0;celebrate(1,posX(0),posX(scoreTarget));exc=1;confetti(80)},1700)}
   else{scoreTarget=newT;celebrate(tier,from,posX(scoreTarget))}setScore(true);
+  if(tier===6&&!GOLD){setTimeout(()=>{GOLD=true;store.set('golazion-goldball',true);toast(GB[L]);S.boom()},2300)}
   if(tier){S.kick();S.tier(tier);S.cheer(tier/6);if(goal||scoreTarget>=700)setTimeout(()=>{S.cheer(1.3);S.boom()},1300)}else{S.whistle(2,.22);S.groan()}
   const last=!UNL()&&G.i===6;
   const word=(tier?tname(tier).toUpperCase()+'!':skipped?SKIP[L][1].toUpperCase():u.time);
-  mid.innerHTML=`<div class="stamp" style="color:${TIERS[tier].c};--rc:${TIERS[tier].c}">${tier>=3?'<div class="rays"></div>':''}<div class="tbadge" style="background:${TIERS[tier].c}">${TIERS[tier].i}</div><b>${[...word].map((ch,i)=>`<i style="animation-delay:${.2+i*.045}s">${ch===' '?'&nbsp;':esc(ch)}</i>`).join('')}</b><span>+${TIERS[tier].p}</span></div>`;
+  mid.innerHTML=`<div class="stamp s${tier}" style="color:${TIERS[tier].c};--rc:${TIERS[tier].c}">${tier>=3?'<div class="rays"></div>':''}<div class="tbadge" style="background:${TIERS[tier].c}">${TIERS[tier].i}</div><b>${(()=>{let n=0;return word.split(' ').map(w=>`<span class="wd">${[...w].map(ch=>`<i style="animation-delay:${.2+(n++)*.045}s">${esc(ch)}</i>`).join('')}</span>`).join(' ')})()}</b><span>+${TIERS[tier].p}</span></div>`;
   bot.innerHTML=`<div class="box rbox"><div class="rh" style="background:${TIERS[tier].c}">${ic(tier).replace('background','border:2px solid #111;background')}<b>${tier?tname(tier):skipped?SKIP[L][1]:tname(0)}</b><strong>+${TIERS[tier].p}</strong></div>
   <div class="rb"><div class="flav">${esc(qtext(p))}</div><div class="yours">${a?esc(a.name):'—'}</div><p class="flav">${skipped?SKIP[L][2]:u.flav[tier]}</p><p class="mypc" data-pq="${p.qi}" data-pn="${a?esc(a.name):''}"></p>
   <div class="ex">${u.ex}</div>
@@ -499,9 +583,10 @@ function reveal(p,a,skipped){
   <button class="go" id="nx">${last?u.ft:u.next} →</button>${UNL()?`<button class="ghost" id="stop" style="width:100%;margin-top:8px">${RUN[L][0]} ⏹</button>`:''}</div></div>`;
   paintPct();saveProgress();const nx=document.getElementById('nx');const ready=Date.now()+1500;nx.onclick=()=>{if(Date.now()<ready)return;nx.onclick=null;G.i++;last?end():ask()};
   const stp=document.getElementById('stop');if(stp)stp.onclick=()=>{G.i++;end()};
+  if(G.mode==='daily')store.set('golazion-prog-'+G.day,{ids:G.ids,res:G.res});
   if(last&&G.mode==='daily')store.set('golazion-'+G.day,{ids:G.ids,res:G.res});
 }
-function end(){
+function end(){setTimeout(renderNav);if(G&&G.mode==='practice'&&ACCT&&!G.logged&&G.res.length){G.logged=1;acctCall({action:'unlimited',uid:ME,secret:SECRET,score:total()})}
   view='end';clearInterval(timer);const u=T(),tt=total();
   const nP=G.res.length,norm=UNL()?Math.round(tt/Math.max(1,nP)*7):tt;const verdict=u.verdict.find(([m])=>norm>=m)[1];
   S.whistle(3,.3);S.cheer(tt/700);if(tt>=250){confetti(60);exc=1;if(tt>=420)for(let i=0;i<5;i++)setTimeout(rocket,i*350)}
@@ -515,7 +600,7 @@ function end(){
   document.getElementById('cp').onclick=async()=>{const cm=document.getElementById('cm');try{await navigator.clipboard.writeText(share);cm.textContent=u.copied}catch(e){cm.innerHTML='<textarea style="width:100%;height:64px;background:#05061a;color:inherit">'+esc(share)+'</textarea>'}};
   document.getElementById('pr').onclick=()=>start('practice');document.getElementById('hm').onclick=home;document.getElementById('lbe').onclick=board;
 }
-sel.onchange=()=>{L=sel.value;store.set('golazion-lang',L);document.documentElement.lang=L;if(view==='home')home();else if(view==='end')end();else if(view==='lb')board()};
+sel.onchange=()=>{L=sel.value;store.set('golazion-lang',L);document.documentElement.lang=L;renderNav();if(view==='home')home();else if(view==='end')end();else if(view==='lb')board();else if(view==='acct')account()};
 document.documentElement.lang=L;home();
 }
 </script>
