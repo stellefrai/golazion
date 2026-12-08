@@ -119,6 +119,7 @@ input:focus{border-color:var(--led);box-shadow:0 0 14px rgba(255,210,63,.35)}
 .s6 .tbadge{animation:badge .8s cubic-bezier(.2,1.5,.4,1) both,gpulse .6s .8s ease-in-out infinite alternate}@keyframes gpulse{to{box-shadow:0 0 0 5px #fff,0 0 60px #ffd23f,0 0 100px #ff6fae;transform:scale(1.12)}}
 .s6 .rays{opacity:.6;animation-duration:2.5s;width:760px;height:760px;margin:-380px 0 0 -380px}
 .s0 b i{animation:sad .7s ease-out both}@keyframes sad{from{opacity:0;transform:translateY(-20px)}to{transform:translateY(0)}}
+.rr{cursor:pointer}.rr:hover td,.rr.open td{background:rgba(255,210,63,.07)}.chev{display:inline-block;color:var(--mute);transition:transform .2s}.rr.open .chev{transform:rotate(180deg)}.det td{padding:4px 2px 10px;border-top:0}
 .rbox{animation:boxUp .5s 1.4s both!important;padding:0;max-height:min(56vh,430px);overflow:auto}
 .rh{display:flex;align-items:center;gap:8px;padding:8px 14px;color:#111;position:sticky;top:0}
 .rh b{font-family:"Pixelify Sans",monospace;font-size:20px}.rh strong{margin-left:auto;font-family:"Pixelify Sans",monospace;font-size:24px}
@@ -586,6 +587,15 @@ function reveal(p,a,skipped){
   if(G.mode==='daily')store.set('golazion-prog-'+G.day,{ids:G.ids,res:G.res});
   if(last&&G.mode==='daily')store.set('golazion-'+G.day,{ids:G.ids,res:G.res});
 }
+const TOPX={en:['Tap an answer to see the top answers','Most given today','An answer for every tier','No other players on this one yet.','you'],fr:['Touche une réponse pour voir les meilleures réponses','Les plus données aujourd’hui','Une réponse pour chaque palier','Pas encore d’autres joueurs sur celle-ci.','toi'],es:['Toca una respuesta para ver las mejores','Las más dadas hoy','Una respuesta de cada nivel','Aún no hay otros jugadores en esta.','tú']};
+function topHtml(p,mine){const tx=TOPX[L];const cnt={};let n=0;for(const pl of plays){const x=pl.picks.find(x=>x.qi===p.qi&&x.a);if(x){n++;cnt[x.a]=(cnt[x.a]||0)+1}}
+  const tierOf=name=>{const a=p.list.find(a=>a.name===name);return a?a.tier:0};
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const row=(t,name,right,me)=>`<div class="ar${me?' me':''}" style="animation-delay:0s;opacity:1">${ic(t)}<span class="tn" style="color:${TIERS[t].c}">${tname(t)}</span><span>${esc(name)}${me?` <em style="color:var(--led)">(${tx[4]})</em>`:''}</span><span></span><span class="pc">${right}</span><span class="pt">+${TIERS[t].p}</span></div>`;
+  let h=`<div class="ex">${esc(tx[1])}${n?' · '+esc(X().players(n)):''}</div>`;
+  h+=top.length?top.map(([a,c])=>row(tierOf(a),a,fmtP(c/n*100),a===mine)).join(''):`<p class="flav">${esc(tx[3])}</p>`;
+  const r=rng(today+p.qi);h+=`<div class="ex">${esc(tx[2])}</div>`+[6,5,4,3,2,1].map(t=>{const pool=p.list.filter(a=>a.tier===t);if(!pool.length)return'';const a=pool.find(a=>a.name===mine)||pool[Math.floor(r()*pool.length)];return row(t,a.name,cnt[a.name]&&n?fmtP(cnt[a.name]/n*100):'—',a.name===mine)}).join('');
+  return h}
 function end(){setTimeout(renderNav);if(G&&G.mode==='practice'&&ACCT&&!G.logged&&G.res.length){G.logged=1;acctCall({action:'unlimited',uid:ME,secret:SECRET,score:total()})}
   view='end';clearInterval(timer);const u=T(),tt=total();
   const nP=G.res.length,norm=UNL()?Math.round(tt/Math.max(1,nP)*7):tt;const verdict=u.verdict.find(([m])=>norm>=m)[1];
@@ -593,10 +603,13 @@ function end(){setTimeout(renderNav);if(G&&G.mode==='practice'&&ACCT&&!G.logged&
   const share=UNL()?`Golazion ⚽ ${u.unl}\n${nP} ${RUN[L][1]} · ${tt} pts · ${Math.floor(tt/700)} ⚽\n${G.res.slice(-21).map(r=>EMO[r.tier]).join('')}`:`Golazion ⚽ ${u.match+' #'+matchNo}\n${G.res.map(r=>EMO[r.tier]).join('')}\n${tt}/700`;
   mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span>${u.ft2} · ${G.mode==='daily'?u.match+' #'+matchNo:u.unl}</span>${UNL()?'':pips(7)}</div>
   <div class="big">${UNL()?`${tt} pts`:`${tt} / 700`}</div>${UNL()?`<p class="flav">${nP} ${RUN[L][1]} · ⚽ ${Math.floor(tt/700)} ${RUN[L][2]}</p>`:''}<p class="flav">${verdict} ${G.res.map(r=>EMO[r.tier]).join('')}</p>
-  <table><tbody>${G.res.map((r,i)=>`<tr><td>${esc(qtext(P[G.ids[i]]))}<br><b>${r.ans?esc(r.ans):u.noans}</b> · <span style="color:${TIERS[r.tier].c}">${tname(r.tier)}</span></td><td class="n">+${TIERS[r.tier].p}</td></tr>`).join('')}</tbody></table>
+  <p class="flav" style="margin-top:8px">👆 ${esc(TOPX[L][0])}</p>
+  <table id="rt"><tbody>${G.res.map((r,i)=>`<tr class="rr" data-i="${i}" tabindex="0"><td>${esc(qtext(P[G.ids[i]]))}<br><b>${r.ans?esc(r.ans):u.noans}</b> · <span style="color:${TIERS[r.tier].c}">${tname(r.tier)}</span></td><td class="n">+${TIERS[r.tier].p} <span class="chev">▾</span></td></tr><tr class="det" hidden><td colspan="2"></td></tr>`).join('')}</tbody></table>
   <button class="go" id="cp" style="animation:none">${u.share}</button>
   <div class="row2"><span id="cm"></span><span style="display:flex;gap:8px"><button class="ghost" id="lbe">${esc(X().lb)}</button><button class="ghost" id="pr">${u.unl}</button><button class="ghost" id="hm">${u.home}</button></span></div><div class="cd">${esc(X().cd)} <b>${untilNext()}</b></div></div>`;
   bot.innerHTML='';
+  const rt=document.getElementById('rt');const openRow=tr=>{const det=tr.nextElementSibling,open=!det.hidden;rt.querySelectorAll('.det').forEach(d=>d.hidden=true);rt.querySelectorAll('.rr').forEach(r=>r.classList.remove('open'));if(open)return;const i=+tr.dataset.i,r=G.res[i];det.firstElementChild.innerHTML=topHtml(P[G.ids[i]],r.ans);det.hidden=false;tr.classList.add('open');S.click()};
+  rt.onclick=e=>{const tr=e.target.closest('.rr');if(tr)openRow(tr)};rt.onkeydown=e=>{const tr=e.target.closest('.rr');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openRow(tr)}};
   document.getElementById('cp').onclick=async()=>{const cm=document.getElementById('cm');try{await navigator.clipboard.writeText(share);cm.textContent=u.copied}catch(e){cm.innerHTML='<textarea style="width:100%;height:64px;background:#05061a;color:inherit">'+esc(share)+'</textarea>'}};
   document.getElementById('pr').onclick=()=>start('practice');document.getElementById('hm').onclick=home;document.getElementById('lbe').onclick=board;
 }
