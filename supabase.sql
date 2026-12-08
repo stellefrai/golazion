@@ -13,3 +13,8 @@ create index if not exists plays_date_idx on plays (date);
 
 -- Lock the table: only the website's server (with the secret key) can read or write it.
 alter table plays enable row level security;
+
+-- Answers learned from the AI referee
+create table if not exists learned (qi int not null, name text not null, tier int default 4, aliases jsonb default '[]'::jsonb, created bigint, primary key (qi, name));
+alter table learned enable row level security;
+grant select, insert, update on table learned to service_role;
