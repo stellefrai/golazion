@@ -1,3 +1,4 @@
+export const config = { maxDuration: 30 };
 import { BANK } from './_bank.js';
 
 const LANGS = { en: 'English', fr: 'French', es: 'Spanish' };
@@ -23,12 +24,17 @@ The player may misspell, abbreviate, give only part of a name, a nickname, or wr
 2. Otherwise, use everything you know about football, including lesser-known, older and single-name (mononym) players. Names are often shared (a nickname may also belong to someone in another sport, or to several footballers): if ANY real footballer, club or thing known by that name fits the question, accept it and give that one's full name. Be generous with spelling and partial names, strict only about facts.
    Then: If the input clearly refers to a real answer that genuinely and factually fits the question but is missing from the list, reply {"match":null,"valid":true,"name":"<its full proper name>","tier":<2-6>}. tier = how rarely a typical football fan would give it: 2 fairly common, 3 known, 4 uncommon, 5 obscure, 6 extremely obscure. Be strict about facts: only accept if you are confident it is correct.
 3. Otherwise reply {"match":null,"valid":false,"why":"<one short reason, at most 14 words, in ${lang}>"}: say briefly why it does not fit (wrong nationality, never played there, not a real club, too vague, etc.).
-Reply with JSON only.`;
+You may use the web_search tool when you are not sure whether something real fits the question (an obscure player, a small club, a brand, a nickname, a recent transfer). Do not search for answers you already know well. At most 2 searches.
+Decide the tier yourself from how famous it is: the more obscure the real answer, the higher the tier.
+Finish your reply with the JSON object only, on its own last line.`;
 
   try {
+    const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2 }];
     const models = [process.env.REFEREE_MODEL, 'claude-haiku-5-5', 'claude-haiku-4-5', 'claude-sonnet-4-5'].filter(Boolean);
     let r = null;
-    for (const model of models) {
+    const attempts = [];
+    for (const model of models) attempts.push({ model, tools }, { model });
+    for (const { model, tools: tl } of attempts) {
       r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -36,18 +42,22 @@ Reply with JSON only.`;
           'anthropic-version': '2023-06-01',
           'content-type': 'application/json',
         },
-        body: JSON.stringify({ model, max_tokens: 200, messages: [{ role: 'user', content: prompt }] }),
+        body: JSON.stringify({ model, max_tokens: 700, messages: [{ role: 'user', content: prompt }], ...(tl ? { tools: tl } : {}) }),
       });
       if (r.ok) break;
       const err = await r.text().catch(() => '');
       console.error('Referee API error', model, r.status, err.slice(0, 300));
-      if (r.status !== 404 && r.status !== 400) break;
+      if (r.status !== 404 && r.status !== 400 && r.status !== 403) break;
     }
     if (!r || !r.ok) return res.status(502).json({ error: 'Referee unavailable' });
     const data = await r.json();
     const text = (data.content || []).map((c) => c.text || '').join('');
-    const m = text.match(/\{[\s\S]*\}/);
-    const out = m ? safeParse(m[0]) : null;
+    let out = null;
+    for (let i = text.lastIndexOf('{'); i >= 0 && !out; i = text.lastIndexOf('{', i - 1)) {
+      const end = text.lastIndexOf('}');
+      if (end > i) out = safeParse(text.slice(i, end + 1));
+      if (i === 0) break;
+    }
     if (!out) return res.status(502).json({ error: 'Bad referee reply' });
     // Only allow "match" values that really are on the list
     if (typeof out.match === 'string' && !item.names.includes(out.match)) out.match = null;
