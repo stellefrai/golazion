@@ -396,10 +396,13 @@ function celebrate(tier,from,to){
 addEventListener('resize',resize);resize();requestAnimationFrame(draw);
 
 /* ================= SOUND ================= */
-const S=(()=>{let ac=null,master=null,nb=null,amb=false,on=store.get('golazion-snd')!==false;
+const S=(()=>{let unlocked=false,ac=null,master=null,nb=null,amb=false,on=store.get('golazion-snd')!==false;
  function init(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{if(!ac){ac=new C();master=ac.createGain();master.gain.value=on?.9:0;master.connect(ac.destination);nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  if(ac.state==='suspended')ac.resume();if(!amb){amb=true;ambience()}}catch(e){}}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(ac.state!=='running')ac.resume();
+  if(!unlocked){unlocked=true;try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}try{const el=document.createElement('audio');el.setAttribute('playsinline','');el.loop=true;el.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';el.volume=0.01;el.play().catch(()=>{})}catch(e){}}
+  if(!amb){amb=true;ambience()}}catch(e){}}
  const ok=()=>ac&&ac.state==='running';
  function tone(f,t0,d,type,v,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.03);return o}
  function noise(t0,d,v,freq,q,type,att,f2){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type=type||'bandpass';f.frequency.setValueAtTime(freq,t0);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t0+d);f.Q.value=q||1;const g=ac.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+(att||.01));g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(f);f.connect(g);g.connect(master);s.start(t0);s.stop(t0+d+.05)}
@@ -422,7 +425,7 @@ const S=(()=>{let ac=null,master=null,nb=null,amb=false,on=store.get('golazion-s
    if(t>=5){const e=n+t*.085;[[523,659,784],[587,740,880],[659,831,988]].forEach((ch,j)=>ch.forEach(f=>tone(f,e+j*.16,j==2?.6:.14,'triangle',.08)))}
    if(t===6){const e=n+1.2;for(let k=0;k<3;k++){tone(233,e+k*.32,.26,'sawtooth',.07);tone(277,e+k*.32,.26,'sawtooth',.07)}}},
   boom(){if(!ok())return;const n=ac.currentTime;noise(n,.5,.25,300,.7,'lowpass');tone(70,n,.4,'sine',.3,35)}}})();
-addEventListener('pointerdown',S.init,{once:false,passive:true});addEventListener('keydown',S.init,{passive:true});
+addEventListener('pointerdown',S.init,{passive:true});addEventListener('touchend',S.init,{passive:true});addEventListener('click',S.init,{passive:true});addEventListener('keydown',S.init,{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('button,select,summary'))S.click()});
 document.getElementById('snd').textContent=S.on()?'🔊':'🔇';
 document.getElementById('snd').onclick=e=>{S.toggle();e.currentTarget.textContent=S.on()?'🔊':'🔇'};
