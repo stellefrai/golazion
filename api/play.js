@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   // Only today's (or yesterday's, for people playing over midnight) match
   const now = Date.now();
   const okDates = [todayToronto(now), todayToronto(now - 864e5)];
-  if (!okDates.includes(date)) return res.status(400).json({ error: 'Wrong day' });
+  if (!/^\d{4}-\d{2}-\d{2}(\|(basketball|hockey|nfl|baseball))?$/.test(date) || !okDates.includes(date.slice(0, 10))) return res.status(400).json({ error: 'Wrong day' });
 
   const picks = Array.isArray(b.picks) ? b.picks.slice(0, 7).map((p) => ({
     qi: Number(p.qi) | 0,
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
   try {
     // Make sure nobody overwrites someone else's row
     const existing = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&select=secret&limit=1`);
-    const sameDay = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&date=eq.${date}&select=picks,done&limit=1`);
+    const sameDay = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&date=eq.${encodeURIComponent(date)}&select=picks,done&limit=1`);
     if (sameDay.length && (sameDay[0].done || (sameDay[0].picks || []).length > picks.length)) return res.status(409).json({ error: 'already_played' });
     const acct = await supa(`accounts?uid=eq.${encodeURIComponent(uid)}&select=secret,display&limit=1`);
     if (acct.length && acct[0].secret !== secret) return res.status(403).json({ error: 'Not yours' });
