@@ -25,20 +25,24 @@ The player may misspell, abbreviate, give only part of a name, a nickname, or wr
 Reply with JSON only.`;
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: process.env.REFEREE_MODEL || 'claude-haiku-5-5',
-        max_tokens: 200,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-    if (!r.ok) return res.status(502).json({ error: 'Referee unavailable' });
+    const models = [process.env.REFEREE_MODEL, 'claude-haiku-5-5', 'claude-haiku-4-5', 'claude-sonnet-4-5'].filter(Boolean);
+    let r = null;
+    for (const model of models) {
+      r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ model, max_tokens: 200, messages: [{ role: 'user', content: prompt }] }),
+      });
+      if (r.ok) break;
+      const err = await r.text().catch(() => '');
+      console.error('Referee API error', model, r.status, err.slice(0, 300));
+      if (r.status !== 404 && r.status !== 400) break;
+    }
+    if (!r || !r.ok) return res.status(502).json({ error: 'Referee unavailable' });
     const data = await r.json();
     const text = (data.content || []).map((c) => c.text || '').join('');
     const m = text.match(/\{[\s\S]*\}/);
