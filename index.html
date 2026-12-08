@@ -464,7 +464,7 @@ function drawBoard(){const el=document.getElementById('lbx');if(!el)return;
 let AI=true;
 const VAR={en:['VAR check…','English'],fr:['Vérification VAR…','French'],es:['Revisión VAR…','Spanish']};
 async function referee(p,v){
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),22000);
   try{const res=await fetch('/api/referee',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({qi:p.qi,v:v.slice(0,80),lang:L}),signal:ctl.signal});clearTimeout(to);if(!res.ok)return null;const r=await res.json();
     if(r&&typeof r==='object'){return{match:typeof r.match==='string'?r.match:null,valid:r.valid===true&&typeof r.name==='string'&&r.name.trim().length>1,name:typeof r.name==='string'?r.name.trim().slice(0,60):'',tier:Math.min(6,Math.max(2,Math.round(+r.tier)||4)),why:typeof r.why==='string'?r.why.slice(0,140):''}}}catch(e){clearTimeout(to)}
   return null}
