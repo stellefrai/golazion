@@ -60,10 +60,24 @@ export default async function handler(req, res) {
     if (action === 'profile') {
       const uid = String(b.uid || '').slice(0, 80);
       const secret = String(b.secret || '');
-      const acct = await supa(`accounts?uid=eq.${encodeURIComponent(uid)}&select=display,secret,created`);
+      const acct = await supa(`accounts?uid=eq.${encodeURIComponent(uid)}&select=display,secret,created,best_unl,runs`);
       if (!acct.length || acct[0].secret !== secret) return res.status(403).json({ error: 'not_logged_in' });
       const plays = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&select=date,score,picks,done&order=date.desc&limit=400`);
-      return res.status(200).json({ username: acct[0].display, created: acct[0].created, plays });
+      return res.status(200).json({ username: acct[0].display, created: acct[0].created, best_unl: acct[0].best_unl || 0, runs: acct[0].runs || 0, plays });
+    }
+
+    if (action === 'unlimited') {
+      const uid = String(b.uid || '').slice(0, 80);
+      const secret = String(b.secret || '');
+      const score = Math.max(0, Math.min(100000, Number(b.score) | 0));
+      const acct = await supa(`accounts?uid=eq.${encodeURIComponent(uid)}&select=secret,best_unl,runs`);
+      if (!acct.length || acct[0].secret !== secret) return res.status(403).json({ error: 'not_logged_in' });
+      await supa(`accounts?uid=eq.${encodeURIComponent(uid)}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ best_unl: Math.max(acct[0].best_unl || 0, score), runs: (acct[0].runs || 0) + 1 }),
+      });
+      return res.status(200).json({ ok: true });
     }
 
     return res.status(400).json({ error: 'bad_action' });
