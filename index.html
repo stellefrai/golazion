@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golazion: Daily Football Rarity</title>
+<meta name="description" content="Seven football prompts a day, same for everyone. Rare answers fly further. Obvious ones barely count. One in a golazion.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Saturday night under the floodlights, pixel arcade, loud crowd, cheeky commentary
+   IDEA: the whole screen is a living stadium; the game floats over it in small scoreboard-style boxes
+   PICTURE: full-screen canvas: sky, floodlight beams, bouncing crowd, LED boards, pitch, players, the ball
+   COLOUR and TYPE: night indigo, turf greens, chalk white, LED yellow #ffd23f, tier colours; Pixelify Sans + Rubik
+   LAYOUT: canvas fixed behind; question box top centre, small answer bar bottom centre, cards compact */
+:root{color-scheme:dark;--ink:#f1f5ff;--mute:#a7b0d6;--led:#ffd23f;--box:rgba(7,9,28,.86);--edge:#2e3570;--bad:#ff7a6b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070a1f;color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.px{font-family:"Pixelify Sans",monospace;font-weight:700}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:4px;border:0;padding:8px 16px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--led);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<style>
+.ui{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));pointer-events:none;overflow:hidden}
+.ui>*{pointer-events:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.top>*{pointer-events:auto}
+.logo{background:#05061a;border:3px solid var(--edge);box-shadow:0 0 0 2px #000;padding:3px 10px;font-family:"Pixelify Sans",monospace;font-weight:700;font-size:20px;letter-spacing:.06em;color:var(--led);text-shadow:0 0 8px rgba(255,210,63,.8);animation:flick 5s infinite}
+@keyframes flick{0%,92%,96%,100%{opacity:1}94%{opacity:.55}}
+.score{background:#05061a;border:3px solid var(--edge);box-shadow:0 0 0 2px #000;padding:3px 10px;font-family:"Pixelify Sans",monospace;font-size:20px;color:var(--led);min-width:96px;text-align:center}
+.score.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.35);color:#fff}}
+.rt{display:flex;gap:8px;align-items:center}
+.rt select{font:inherit;font-size:14px;background:#05061a;color:var(--ink);border:3px solid var(--edge);border-radius:0;padding:4px 6px;min-height:38px}
+.sbtn{background:#05061a;border:3px solid var(--edge);box-shadow:0 0 0 2px #000;min-height:38px;padding:2px 8px;font-size:18px;border-radius:0;color:var(--ink)}
+.stamp b i{display:inline-block;font-style:normal;animation:let .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes let{from{opacity:0;transform:translateY(-50px) scale(2.2) rotate(-25deg)}}
+.tbadge{display:inline-grid;place-items:center;width:clamp(52px,12vw,72px);height:clamp(52px,12vw,72px);margin-bottom:8px;border:4px solid #111;box-shadow:0 0 0 3px #fff,0 0 30px currentColor;color:#111;font-size:clamp(26px,6vw,38px);font-weight:700;animation:badge .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes badge{from{transform:scale(0) rotate(-200deg)}}
+.stamp{position:relative}.stamp .rays{position:absolute;left:50%;top:40%;width:520px;height:520px;margin:-260px 0 0 -260px;z-index:-1;border-radius:50%;background:repeating-conic-gradient(var(--rc) 0 10deg,transparent 10deg 20deg);mask:radial-gradient(circle,#000 10%,transparent 65%);-webkit-mask:radial-gradient(circle,#000 10%,transparent 65%);opacity:.35;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mid{display:grid;place-items:start center;padding-top:clamp(6px,3vh,30px);overflow:hidden;pointer-events:none}
+.mid>*{pointer-events:auto}
+.bot{display:grid;place-items:end center;pointer-events:none}.bot>*{pointer-events:auto}
+.box{background:var(--box);border:3px solid var(--edge);box-shadow:0 0 0 2px #000,0 14px 40px rgba(0,0,0,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);width:min(100%,440px);padding:14px 16px;animation:boxIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes boxIn{from{opacity:0;transform:translateY(18px) scale(.94)}}
+.bot .box{animation-name:boxUp}@keyframes boxUp{from{opacity:0;transform:translateY(40px)}}
+</style>
+<div class="ui">
+  <div class="top"><div class="logo">GOLAZION</div><div class="rt"><button class="sbtn" id="snd" aria-label="Sound">🔊</button><div class="score" id="hud">0</div><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option></select></div></div>
+  <div class="mid" id="mid"></div>
+  <div class="bot" id="bot"></div>
+</div>
+<style>
+.hero{text-align:center;width:min(100%,400px)}
+.hero h1{margin:0;font-family:"Pixelify Sans",monospace;font-size:clamp(40px,11vw,60px);line-height:1;color:var(--led);letter-spacing:.05em;text-shadow:0 0 12px rgba(255,190,40,.8),0 4px 0 #000;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}
+.hero .tg{margin-top:6px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#ff9a6b}
+.hero .ln{margin-top:8px;font-size:13px;color:var(--mute)}
+.go{display:block;width:100%;min-height:52px;margin-top:12px;background:var(--led);color:#1b1400;font-family:"Pixelify Sans",monospace;font-size:21px;box-shadow:0 5px 0 #a87f00;animation:pulse 1.6s ease-in-out infinite}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #a87f00}
+@keyframes pulse{50%{box-shadow:0 5px 0 #a87f00,0 0 22px rgba(255,210,63,.6)}}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--edge);min-height:40px;font-size:13px}
+details{margin-top:10px;text-align:left}summary{cursor:pointer;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);list-style:none}summary::-webkit-details-marker{display:none}
+details ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--mute)}details li{margin:3px 0}
+.tl{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.tl div{display:flex;align-items:center;gap:6px;font-size:12px}.tl div span:last-child{margin-left:auto;font-family:"Pixelify Sans"}
+.ic{display:inline-grid;place-items:center;width:18px;height:18px;color:#111;font-size:11px;font-weight:700;flex:none}
+.qbox{text-align:center}
+.qmeta{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.pips{display:flex;gap:4px}.pips i{width:10px;height:10px;border:2px solid var(--edge)}.pips i.on{background:var(--led);border-color:var(--led);animation:pip .4s}
+@keyframes pip{50%{transform:scale(1.6)}}
+.q{font-family:"Pixelify Sans",monospace;font-weight:700;font-size:clamp(19px,4.6vw,24px);line-height:1.18;margin:8px 0 10px;text-wrap:balance}
+.timer{height:6px;background:rgba(255,255,255,.1)}.timer div{height:100%;width:100%;background:var(--led);box-shadow:0 0 8px var(--led)}
+.timer.low div{background:var(--bad);box-shadow:0 0 10px var(--bad);animation:blink .4s infinite}@keyframes blink{50%{opacity:.4}}
+.inbar{width:min(100%,420px);padding:8px}
+.inbar form{display:flex;gap:6px}
+input{flex:1;font:inherit;font-size:17px;padding:8px 12px;border-radius:0;border:2px solid var(--edge);background:rgba(0,0,0,.5);color:var(--ink);min-height:46px}
+input:focus{border-color:var(--led);box-shadow:0 0 14px rgba(255,210,63,.35)}
+.msg.var{color:var(--led)}.varx{display:inline-block;background:#111;color:#fff;border:1px solid var(--led);padding:0 5px;margin-right:4px;font-family:"Pixelify Sans";animation:blink .6s infinite}
+.skip{border-radius:0;min-height:46px;font-size:13px;white-space:nowrap}
+.shoot{background:var(--led);color:#1b1400;min-width:56px;font-size:20px;border-radius:0}
+.msg{min-height:18px;margin-top:6px;font-size:13px;color:var(--mute);text-align:center}.msg.bad{color:var(--bad)}
+.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.stamp{place-self:center;text-align:center;pointer-events:none;animation:stamp 2.8s cubic-bezier(.2,1.5,.4,1) forwards}
+.stamp b{display:block;font-family:"Pixelify Sans",monospace;font-size:clamp(34px,9vw,64px);line-height:1;text-shadow:0 4px 0 #000,0 0 20px currentColor}
+.stamp span{display:inline-block;margin-top:6px;font-family:"Pixelify Sans";font-size:clamp(22px,5vw,32px);color:#fff;text-shadow:0 3px 0 #000}
+@keyframes stamp{0%{opacity:0;transform:scale(3) rotate(-10deg)}18%{opacity:1;transform:scale(.9) rotate(2deg)}26%{transform:scale(1.05)}75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-30px)}}
+.rbox{animation:boxUp .5s 1.4s both!important;padding:0;max-height:min(56vh,430px);overflow:auto}
+.rh{display:flex;align-items:center;gap:8px;padding:8px 14px;color:#111;position:sticky;top:0}
+.rh b{font-family:"Pixelify Sans",monospace;font-size:20px}.rh strong{margin-left:auto;font-family:"Pixelify Sans",monospace;font-size:24px}
+.rb{padding:10px 14px 14px}
+.yours{font-family:"Pixelify Sans",monospace;font-size:20px;margin:6px 0 0}
+.flav{color:var(--mute);margin:0;font-size:13px}
+.ex{margin-top:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.ar{display:grid;grid-template-columns:18px minmax(0,6.5em) minmax(0,1fr) 48px 44px 34px;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:13px;opacity:0;animation:arIn .35s forwards}
+@keyframes arIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.ar.me{background:rgba(255,210,63,.1);outline:1px solid rgba(255,210,63,.4)}
+.ar .bar{height:5px;background:rgba(255,255,255,.1)}.ar .bar i{display:block;height:100%;width:0;animation:grow .8s .3s forwards}
+@keyframes grow{to{width:var(--w)}}
+.ar .pc{text-align:right;font-family:"Pixelify Sans";color:var(--ink);white-space:nowrap}.mypc{margin:4px 0 0;font-size:13px;color:var(--led)}
+.nick{width:100%;margin-top:10px;font-size:15px;min-height:42px;text-align:center}
+.cd{font-size:12px;color:var(--mute);margin-top:8px;letter-spacing:.06em}
+.lb{list-style:none;margin:10px 0 0;padding:0;counter-reset:r}.lb li{display:grid;grid-template-columns:28px minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px dashed rgba(255,255,255,.1);font-size:14px;animation:arIn .3s both}.lb li.me{background:rgba(255,210,63,.12);outline:1px solid rgba(255,210,63,.4)}.lb .rk{font-family:"Pixelify Sans";color:var(--led)}.lb .sc{text-align:right;font-family:"Pixelify Sans";font-size:16px}.lb .em{font-size:11px;letter-spacing:-1px}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:6px;animation:blink 1s infinite}
+.ar .pt{text-align:right;font-family:"Pixelify Sans";white-space:nowrap}
+.rb .go{animation:none;min-height:46px;font-size:18px;margin-top:10px}
+@media(max-width:460px){.ar{grid-template-columns:18px minmax(0,1fr) 40px 34px}.ar .tn,.ar .bar{display:none}.logo{font-size:16px}.score{font-size:16px;min-width:76px}}
+.ebox{max-height:min(74vh,560px);overflow:auto}
+.big{font-family:"Pixelify Sans",monospace;font-size:clamp(34px,8vw,46px);color:var(--led);text-shadow:0 0 14px rgba(255,210,63,.6);margin:4px 0 0}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}td{padding:6px 2px;border-top:1px dashed rgba(255,255,255,.14);vertical-align:top}td.n{text-align:right;white-space:nowrap;font-family:"Pixelify Sans";font-size:15px}
+.note{margin-top:10px;font-size:11px;color:#6d76a3}
+</style>
+
+<script>
+{
+
+const BANK=[
+['Name a men\'s Ballon d\'Or winner','Lionel Messi|messi:1;Cristiano Ronaldo|ronaldo|cr7:1;Luka Modric:3;Karim Benzema:2;Rodri|rodrigo hernandez:3;Ousmane Dembele:3;Kaka:3;Fabio Cannavaro:5;Ronaldinho:2;Andriy Shevchenko:4;Pavel Nedved:5;Michael Owen:4;Luis Figo:4;Rivaldo:4;Zinedine Zidane|zizou:1;Ronaldo Nazario|r9|ronaldo fenomeno|brazilian ronaldo:2;George Weah:4;Matthias Sammer:6;Roberto Baggio:3;Hristo Stoichkov:5;Jean-Pierre Papin|jpp:6;Marco van Basten:3;Lothar Matthaus:5;Ruud Gullit:4;Igor Belanov:6;Michel Platini:3;Paolo Rossi:5;Karl-Heinz Rummenigge:5;Kevin Keegan:5;Allan Simonsen:6;Oleg Blokhin:6;Franz Beckenbauer:3;Johan Cruyff|cruijff:2;Gerd Muller|muller:4;Gianni Rivera:6;Florian Albert:6;George Best:4;Bobby Charlton:4;Eusebio:4;Denis Law:6;Josef Masopust:6;Omar Sivori:6;Lev Yashin:5;Raymond Kopa:5;Alfredo Di Stefano:4;Stanley Matthews:5'],
+['Name a club that has won the European Cup / Champions League','Real Madrid:1;Barcelona|barca:1;Bayern Munich|bayern|bayern munchen:1;Liverpool:1;AC Milan|milan:2;Manchester United|man united|man utd:1;Chelsea:2;Inter Milan|inter|internazionale:2;Juventus|juve:2;Ajax:3;Manchester City|man city:2;Paris Saint-Germain|psg|paris sg:2;Benfica:3;Porto:3;Nottingham Forest:4;Aston Villa:5;Celtic:4;Hamburg|hamburger sv|hsv:5;Borussia Dortmund|dortmund|bvb:3;Marseille|olympique de marseille|om:4;Feyenoord:5;PSV Eindhoven|psv:4;Steaua Bucuresti|steaua bucharest|fcsb:6;Red Star Belgrade|crvena zvezda:5'],
+['Name a nation that has won the men\'s World Cup','Brazil:1;Argentina:1;Germany|west germany:2;France:2;Italy:3;Spain:3;England:4;Uruguay:6'],
+['Name a nation that has won the men\'s European Championship','Spain:1;Portugal:1;Italy:2;France:2;Germany|west germany:2;Netherlands|holland:4;Greece:4;Denmark:5;Czechoslovakia:6;Soviet Union|ussr:6'],
+['Name a club that has played in the Premier League','Manchester United|man united|man utd:1;Arsenal:1;Liverpool:1;Chelsea:1;Manchester City|man city:1;Tottenham Hotspur|tottenham|spurs:2;Newcastle United|newcastle:2;Everton:3;Aston Villa:2;West Ham United|west ham:2;Leeds United|leeds:3;Leicester City|leicester:3;Brighton|brighton and hove albion:3;Wolverhampton Wanderers|wolves|wolverhampton:3;Fulham:4;Crystal Palace:3;Southampton:4;Brentford:4;Bournemouth|afc bournemouth:4;Nottingham Forest:4;Burnley:4;Sunderland:4;Watford:5;Norwich City|norwich:5;Sheffield United:5;Stoke City|stoke:5;West Bromwich Albion|west brom:5;Middlesbrough|boro:5;Blackburn Rovers|blackburn:5;Bolton Wanderers|bolton:5;Wigan Athletic|wigan:5;Swansea City|swansea:5;Hull City|hull:5;Cardiff City|cardiff:6;Huddersfield Town|huddersfield:6;Queens Park Rangers|qpr:5;Reading:6;Birmingham City|birmingham:5;Portsmouth:5;Charlton Athletic|charlton:6;Derby County|derby:5;Ipswich Town|ipswich:5;Luton Town|luton:5;Wimbledon:6;Oldham Athletic|oldham:6;Coventry City|coventry:6;Sheffield Wednesday:6;Bradford City|bradford:6;Barnsley:6;Swindon Town|swindon:6;Blackpool:6'],
+['Name a club that has played in La Liga','Real Madrid:1;Barcelona|barca:1;Atletico Madrid|atletico|atleti:1;Sevilla:2;Valencia:2;Villarreal:3;Real Sociedad:3;Athletic Bilbao|athletic club|bilbao:3;Real Betis|betis:3;Celta Vigo|celta:4;Osasuna:4;Getafe:4;Rayo Vallecano|rayo:4;Mallorca|real mallorca:4;Girona:4;Alaves|deportivo alaves:5;Espanyol:4;Levante:5;Elche:5;Real Oviedo|oviedo:6;Deportivo La Coruna|deportivo|depor:4;Malaga:4;Real Zaragoza|zaragoza:5;Leganes:5;Las Palmas:5;Real Valladolid|valladolid:5;Granada:5;Cadiz:5;Almeria:5;Eibar:5;Huesca:6;Racing Santander|racing:6;Sporting Gijon|sporting:6;Tenerife:6;Recreativo Huelva|recreativo:6;Hercules:6;Numancia:6;Xerez:6;Logrones:6;Compostela:6;Real Murcia|murcia:6;Salamanca:6;Merida:6;Extremadura:6;Albacete:6;Cordoba:6;Gimnastic|gimnastic de tarragona|nastic:6'],
+['Name a club that has played in Serie A','Juventus|juve:1;AC Milan|milan:1;Inter Milan|inter|internazionale:1;Napoli:1;Roma|as roma:2;Lazio:2;Atalanta:3;Fiorentina:3;Bologna:4;Torino:4;Genoa:4;Sampdoria:4;Udinese:4;Parma:4;Como:5;Cagliari:5;Hellas Verona|verona:5;Lecce:5;Empoli:5;Sassuolo:5;Monza:5;Venezia:5;Salernitana:6;Frosinone:6;Spezia:6;Cremonese:6;Pisa:6;Palermo:5;Bari:6;Brescia:6;Chievo|chievo verona:5;Siena:6;Livorno:6;Perugia:6;Piacenza:6;Reggina:6;Catania:6;Vicenza|lanerossi vicenza:6;Ascoli:6;Benevento:6;Crotone:6;Pescara:6;Carpi:6;Cesena:6;Novara:6;Foggia:6'],
+['Name a club that has played in the Bundesliga','Bayern Munich|bayern|bayern munchen:1;Borussia Dortmund|dortmund|bvb:1;Bayer Leverkusen|leverkusen:2;RB Leipzig|leipzig:2;Schalke 04|schalke:3;Eintracht Frankfurt|frankfurt:3;VfB Stuttgart|stuttgart:3;VfL Wolfsburg|wolfsburg:3;Borussia Monchengladbach|gladbach|monchengladbach:3;Werder Bremen|bremen:3;Hamburger SV|hamburg|hsv:3;SC Freiburg|freiburg:4;Hoffenheim|tsg hoffenheim:4;Union Berlin:4;Mainz 05|mainz:4;FC Augsburg|augsburg:4;FC Koln|koln|cologne:4;Hertha Berlin|hertha|hertha bsc:4;VfL Bochum|bochum:5;Heidenheim:5;St. Pauli|st pauli|sankt pauli:5;Kaiserslautern:5;Nurnberg|nuremberg:5;Hannover 96|hannover:5;Hansa Rostock|rostock:6;Arminia Bielefeld|bielefeld:6;Darmstadt:6;Fortuna Dusseldorf|dusseldorf:6;MSV Duisburg|duisburg:6;1860 Munich|1860 munchen|tsv 1860:6;Karlsruher SC|karlsruhe:6;Paderborn:6;Greuther Furth|furth:6;Ingolstadt:6;Energie Cottbus|cottbus:6;Bayer Uerdingen|uerdingen:6;Kickers Offenbach|offenbach:6;Dynamo Dresden|dresden:6;Holstein Kiel|kiel:6;Eintracht Braunschweig|braunschweig:6;Unterhaching:6;Tasmania Berlin:6;Wattenscheid:6;Saarbrucken|1 fc saarbrucken:6'],
+['Name a Premier League Golden Boot winner','Mohamed Salah|salah|mo salah:1;Erling Haaland|haaland:1;Harry Kane|kane:1;Thierry Henry|henry:2;Alan Shearer|shearer:2;Sergio Aguero|aguero:3;Luis Suarez|suarez:3;Robin van Persie|van persie|rvp:3;Didier Drogba|drogba:3;Cristiano Ronaldo|ronaldo:3;Jamie Vardy|vardy:4;Son Heung-min|son|heung min son:4;Sadio Mane|mane:4;Pierre-Emerick Aubameyang|aubameyang:4;Ruud van Nistelrooy|van nistelrooy|rvn:4;Nicolas Anelka|anelka:5;Carlos Tevez|tevez:5;Dimitar Berbatov|berbatov:5;Michael Owen|owen:5;Jimmy Floyd Hasselbaink|hasselbaink:5;Kevin Phillips:6;Dwight Yorke|yorke:6;Chris Sutton|sutton:6;Dion Dublin|dublin:6;Andy Cole|andrew cole:5;Teddy Sheringham|sheringham:6'],
+['Name a manager who has won the European Cup / Champions League','Carlo Ancelotti|ancelotti:1;Pep Guardiola|guardiola:1;Alex Ferguson|ferguson|sir alex:1;Jurgen Klopp|klopp:1;Zinedine Zidane|zidane:2;Jose Mourinho|mourinho:1;Luis Enrique:2;Hansi Flick|flick:3;Jupp Heynckes|heynckes:4;Roberto Di Matteo|di matteo:4;Thomas Tuchel|tuchel:3;Rafael Benitez|benitez|rafa benitez:3;Frank Rijkaard|rijkaard:4;Vicente del Bosque|del bosque:4;Ottmar Hitzfeld|hitzfeld:5;Fabio Capello|capello:5;Arrigo Sacchi|sacchi:5;Louis van Gaal|van gaal:4;Marcello Lippi|lippi:5;Johan Cruyff|cruyff|cruijff:4;Guus Hiddink|hiddink:5;Raymond Goethals|goethals:6;Giovanni Trapattoni|trapattoni:6;Bob Paisley|paisley:5;Brian Clough|clough:5;Rinus Michels|michels:6;Ernst Happel|happel:6'],
+['Name a professional goalkeeper (any era)','Gianluigi Buffon|buffon|gigi buffon:1;Manuel Neuer|neuer:1;Iker Casillas|casillas:2;Thibaut Courtois|courtois:2;Alisson Becker|alisson:2;Ederson:3;Jan Oblak|oblak:3;Marc-Andre ter Stegen|ter stegen:3;David de Gea|de gea:2;Gianluigi Donnarumma|donnarumma:2;Oliver Kahn|kahn:3;Peter Schmeichel:3;Kasper Schmeichel:4;Petr Cech|cech:3;Edwin van der Sar|van der sar:3;Lev Yashin|yashin:4;Dino Zoff|zoff:4;Gordon Banks|banks:4;Peter Shilton|shilton:4;Rene Higuita|higuita:4;Jose Luis Chilavert|chilavert:5;Jorge Campos:5;Keylor Navas|navas:3;Emiliano Martinez|dibu martinez|emi martinez:2;Hugo Lloris|lloris:3;Fabien Barthez|barthez:4;Mike Maignan|maignan:3;Andre Onana|onana:3;David Raya|raya:3;Jordan Pickford|pickford:3;Aaron Ramsdale|ramsdale:4;Wojciech Szczesny|szczesny:4;Samir Handanovic|handanovic:5;Edouard Mendy:4;Yassine Bounou|bono|bounou:4;Guillermo Ochoa|ochoa|memo ochoa:4;Tim Howard|howard:4;Brad Friedel|friedel:5;Shay Given|given:5;David Seaman|seaman:4;Dida:5;Julio Cesar:5;Victor Valdes|valdes:5;Pepe Reina|reina:5;Yann Sommer|sommer:5;Kepa Arrizabalaga|kepa:4;Joe Hart|hart:4;Jens Lehmann|lehmann:5;Gregor Kobel|kobel:5;Guglielmo Vicario|vicario:5;Nick Pope:5;Robert Sanchez:5;Bernd Leno|leno:5;Mark Flekken|flekken:6;Jose Sa:6;Bart Verbruggen|verbruggen:6;Sepp Maier:6;Ricardo Zamora|zamora:6;Walter Zenga|zenga:6;Claudio Taffarel|taffarel:6;Rinat Dasayev|dasayev:6'],
+['Name a Brazilian footballer','Neymar:1;Pele:1;Ronaldinho:1;Ronaldo Nazario|ronaldo|r9:1;Vinicius Junior|vinicius|vini jr|vinicius jr:1;Kaka:2;Rivaldo:3;Roberto Carlos:2;Cafu:3;Marcelo:2;Casemiro:2;Alisson Becker|alisson:3;Ederson:3;Thiago Silva:3;Marquinhos:4;Rodrygo:3;Raphinha:3;Richarlison:3;Roberto Firmino|firmino:3;Philippe Coutinho|coutinho:3;Fernandinho:4;Fabinho:4;Gabriel Jesus:3;Endrick:4;Bruno Guimaraes:4;Lucas Paqueta|paqueta:4;Eder Militao|militao:4;Dani Alves|daniel alves:3;Adriano:4;Robinho:4;Romario:3;Bebeto:5;Zico:4;Socrates:4;Garrincha:4;Roberto Rivelino|rivelino|rivellino:5;Jairzinho:5;Tostao:6;Careca:6;Dunga:5;Claudio Taffarel|taffarel:6;Juninho Pernambucano|juninho:5;Hulk:4;Willian:4;Oscar:4;David Luiz:3;Gabriel Martinelli|martinelli:4;Savinho|savio:5;Antony:4;Gabriel Magalhaes:5;Joao Pedro:5;Alex Sandro:5;Danilo:5;Lucio:5;Ze Roberto:6;Elano:6;Luis Fabiano:6;Denilson:6;Socrates:4;Didi:6;Nilton Santos:6;Djalma Santos:6;Cesar Sampaio:6;Mauro Silva:6;Aldair:6;Juan:6;Kleberson:6;Gilberto Silva:5'],
+['Name an Argentine footballer','Lionel Messi|messi:1;Diego Maradona|maradona:1;Angel Di Maria|di maria:2;Sergio Aguero|aguero|kun aguero:2;Lautaro Martinez|lautaro:3;Julian Alvarez|alvarez|julian:3;Emiliano Martinez|dibu martinez|emi martinez:3;Enzo Fernandez:3;Alexis Mac Allister|mac allister:3;Rodrigo De Paul|de paul:4;Nicolas Otamendi|otamendi:4;Cristian Romero|cuti romero:4;Leandro Paredes|paredes:4;Gabriel Batistuta|batistuta|batigol:3;Carlos Tevez|tevez:3;Gonzalo Higuain|higuain:3;Juan Roman Riquelme|riquelme:4;Javier Zanetti|zanetti:4;Hernan Crespo|crespo:4;Javier Mascherano|mascherano:4;Juan Sebastian Veron|veron:5;Diego Simeone|simeone:4;Mario Kempes|kempes:5;Alfredo Di Stefano|di stefano:4;Paulo Dybala|dybala:3;Alejandro Garnacho|garnacho:4;Giovani Lo Celso|lo celso:5;Lisandro Martinez:4;Nahuel Molina|molina:5;Nicolas Tagliafico|tagliafico:5;Marcos Acuna|acuna:5;Roberto Ayala|ayala:6;Pablo Aimar|aimar:5;Javier Saviola|saviola:5;Fernando Redondo|redondo:5;Ezequiel Lavezzi|lavezzi:5;Javier Pastore|pastore:5;Mauro Icardi|icardi:4;Ever Banega|banega:6;Sergio Romero:6;Claudio Caniggia|caniggia:5;Daniel Passarella|passarella:6;Ariel Ortega|ortega:6;Fernando Gago|gago:6;Pablo Zabaleta|zabaleta:5;Martin Demichelis|demichelis:6;Lucas Biglia|biglia:6;Franco Mastantuono|mastantuono:5;Claudio Echeverri|echeverri:6;Gabriel Heinze|heinze:6;Walter Samuel:6;Esteban Cambiasso|cambiasso:6;Diego Milito|milito:5'],
+['Name a French international footballer','Kylian Mbappe|mbappe:1;Zinedine Zidane|zidane|zizou:1;Thierry Henry|henry:1;Antoine Griezmann|griezmann:1;Karim Benzema|benzema:2;Paul Pogba|pogba:2;N\'Golo Kante|kante:2;Olivier Giroud|giroud:2;Ousmane Dembele|dembele:2;Hugo Lloris|lloris:3;Raphael Varane|varane:3;Franck Ribery|ribery:3;Michel Platini|platini:3;Thuram|lilian thuram|marcus thuram|khephren thuram:3;Patrick Vieira|vieira:3;Didier Deschamps|deschamps:4;Marcel Desailly|desailly:4;Emmanuel Petit|petit:5;Robert Pires|pires:4;David Trezeguet|trezeguet:4;Claude Makelele|makelele:4;Fabien Barthez|barthez:4;Bixente Lizarazu|lizarazu:5;Laurent Blanc|blanc:5;Eric Cantona|cantona:3;Jean-Pierre Papin|papin:5;David Ginola|ginola:5;Raymond Kopa|kopa:6;Just Fontaine|fontaine:6;Mike Maignan|maignan:4;Aurelien Tchouameni|tchouameni:3;Eduardo Camavinga|camavinga:3;William Saliba|saliba:3;Jules Kounde|kounde:4;Theo Hernandez:3;Lucas Hernandez:4;Dayot Upamecano|upamecano:4;Ibrahima Konate|konate:4;Adrien Rabiot|rabiot:4;Randal Kolo Muani|kolo muani:4;Michael Olise|olise:4;Rayan Cherki|cherki:5;Desire Doue|doue:4;Kingsley Coman|coman:4;Samir Nasri|nasri:5;Patrice Evra|evra:4;Bacary Sagna|sagna:5;Eric Abidal|abidal:5;Florent Malouda|malouda:5;William Gallas|gallas:5;Djibril Cisse|cisse:5;Nicolas Anelka|anelka:4;Sylvain Wiltord|wiltord:6;Christian Karembeu|karembeu:6;Moussa Sissoko|sissoko:5;Blaise Matuidi|matuidi:5;Dimitri Payet|payet:4;Mathieu Valbuena|valbuena:5;Steve Mandanda|mandanda:5;Wissam Ben Yedder|ben yedder:5;Christopher Nkunku|nkunku:4;Benjamin Mendy:5;Ferland Mendy:5;Bradley Barcola|barcola:4;Youri Djorkaeff|djorkaeff:5;Alain Giresse|giresse:6;Jean Tigana|tigana:6;Manuel Amoros|amoros:6;Bernard Lama|lama:6'],
+['Name a German footballer','Thomas Muller|muller:1;Manuel Neuer|neuer:1;Toni Kroos|kroos:1;Miroslav Klose|klose:2;Philipp Lahm|lahm:2;Bastian Schweinsteiger|schweinsteiger:2;Mesut Ozil|ozil:2;Mario Gotze|gotze:3;Jamal Musiala|musiala:2;Florian Wirtz|wirtz:2;Joshua Kimmich|kimmich:2;Leroy Sane|sane:3;Serge Gnabry|gnabry:3;Kai Havertz|havertz:3;Antonio Rudiger|rudiger:3;Marc-Andre ter Stegen|ter stegen:3;Ilkay Gundogan|gundogan:3;Mats Hummels|hummels:3;Jerome Boateng|boateng:4;Lukas Podolski|podolski:3;Michael Ballack|ballack:3;Oliver Kahn|kahn:3;Franz Beckenbauer|beckenbauer|der kaiser:2;Gerd Muller:3;Lothar Matthaus|matthaus:4;Jurgen Klinsmann|klinsmann:4;Rudi Voller|voller:5;Karl-Heinz Rummenigge|rummenigge:5;Jens Lehmann|lehmann:5;Per Mertesacker|mertesacker:4;Sami Khedira|khedira:4;Marco Reus|reus:3;Timo Werner|werner:4;Niclas Fullkrug|fullkrug:4;Jonathan Tah|tah:5;Nico Schlotterbeck|schlotterbeck:5;Leon Goretzka|goretzka:4;Julian Brandt|brandt:5;Julian Draxler|draxler:5;Andre Schurrle|schurrle:4;Kevin Kuranyi|kuranyi:6;Torsten Frings|frings:6;Oliver Bierhoff|bierhoff:5;Matthias Sammer|sammer:6;Paul Breitner|breitner:6;Sepp Maier:6;Andreas Brehme|brehme:5;Jurgen Kohler|kohler:6;Stefan Effenberg|effenberg:5;Thomas Hassler|hassler:6;Pierre Littbarski|littbarski:6;Gunter Netzer|netzer:6;Uwe Seeler|seeler:6;Fritz Walter:6;Helmut Rahn|rahn:6;Nick Woltemade|woltemade:5;Karim Adeyemi|adeyemi:5;Benedikt Howedes|howedes:6'],
+['Name a Spanish footballer','Andres Iniesta|iniesta:1;Xavi|xavi hernandez:1;Sergio Ramos|ramos:1;Iker Casillas|casillas:2;Gerard Pique|pique:2;Sergio Busquets|busquets:3;Fernando Torres|torres|el nino:2;David Villa|villa:3;Carles Puyol|puyol:3;David Silva:3;Cesc Fabregas|fabregas:3;Xabi Alonso:3;Raul|raul gonzalez:3;Pedri:2;Gavi:3;Lamine Yamal|yamal:1;Rodri|rodrigo hernandez:2;Alvaro Morata|morata:3;Dani Olmo|olmo:4;Nico Williams:3;Dani Carvajal|carvajal:4;Jordi Alba|alba:4;Isco:4;Marco Asensio|asensio:4;David de Gea|de gea:4;Koke:5;Thiago Alcantara|thiago:4;Juan Mata|mata:4;Pedro Rodriguez|pedro:5;Santi Cazorla|cazorla:4;Jesus Navas|navas:5;Carlos Marchena|marchena:6;Marcos Senna|senna:6;Joan Capdevila|capdevila:6;Alvaro Arbeloa|arbeloa:5;Raul Albiol|albiol:5;Fernando Llorente|llorente:5;Alvaro Negredo|negredo:6;Roberto Soldado|soldado:6;Fernando Hierro|hierro:5;Pep Guardiola|guardiola:5;Luis Enrique:5;Emilio Butragueno|butragueno:6;Andoni Zubizarreta|zubizarreta:6;Francisco Gento|gento|paco gento:6;Mikel Oyarzabal|oyarzabal:5;Fabian Ruiz:5;Mikel Merino|merino:5;Martin Zubimendi|zubimendi:5;Robin Le Normand|le normand:6;Marc Cucurella|cucurella:4;Aymeric Laporte|laporte:5;Unai Simon:5;Ferran Torres:4;Fermin Lopez|fermin:5;Pau Cubarsi|cubarsi:4;Dean Huijsen|huijsen:5;Alex Baena|baena:6;Alejandro Grimaldo|grimaldo:6;Michel Salgado|salgado:6;Joaquin:6;Fernando Morientes|morientes:6;Diego Costa:4'],
+['Name an Italian footballer','Paolo Maldini|maldini:1;Francesco Totti|totti:1;Andrea Pirlo|pirlo:1;Roberto Baggio|baggio:2;Gianluigi Buffon|buffon:1;Alessandro Del Piero|del piero:2;Fabio Cannavaro|cannavaro:2;Alessandro Nesta|nesta:3;Filippo Inzaghi|inzaghi|pippo inzaghi:3;Christian Vieri|vieri:4;Gennaro Gattuso|gattuso:3;Daniele De Rossi|de rossi:3;Giorgio Chiellini|chiellini:3;Leonardo Bonucci|bonucci:3;Lorenzo Insigne|insigne:3;Ciro Immobile|immobile:3;Marco Verratti|verratti:3;Jorginho:3;Gianluigi Donnarumma|donnarumma:2;Nicolo Barella|barella:3;Federico Chiesa|chiesa:3;Mario Balotelli|balotelli:2;Luca Toni|toni:4;Marco Materazzi|materazzi:4;Gianluca Zambrotta|zambrotta:5;Franco Baresi|baresi:4;Paolo Rossi:4;Dino Zoff|zoff:4;Gianni Rivera|rivera:6;Sandro Mazzola|mazzola:6;Gigi Riva|riva|luigi riva:6;Gaetano Scirea|scirea:6;Giacinto Facchetti|facchetti:6;Gianluca Vialli|vialli:5;Roberto Mancini|mancini:5;Gianfranco Zola|zola:4;Toto Schillaci|schillaci|salvatore schillaci:6;Antonio Di Natale|di natale:6;Mateo Retegui|retegui:5;Sandro Tonali|tonali:4;Alessandro Bastoni|bastoni:4;Riccardo Calafiori|calafiori:4;Federico Dimarco|dimarco:5;Gianluca Scamacca|scamacca:5;Giovanni Di Lorenzo|di lorenzo:5;Manuel Locatelli|locatelli:5;Lorenzo Pellegrini|pellegrini:5;Nicolo Zaniolo|zaniolo:5;Vincenzo Montella|montella:6;Demetrio Albertini|albertini:6;Roberto Donadoni|donadoni:6;Marco Tardelli|tardelli:6;Claudio Gentile|gentile:6;Carlo Ancelotti|ancelotti:5;Antonio Conte|conte:5;Alberto Gilardino|gilardino:6;Mauro Camoranesi|camoranesi:6;Simone Perrotta|perrotta:6;Fabio Grosso|grosso:5;Andrea Barzagli|barzagli:5;Riccardo Montolivo|montolivo:6;Claudio Marchisio|marchisio:5;Stephan El Shaarawy|el shaarawy:5;Giacomo Raspadori|raspadori:5;Moise Kean|kean:4;Leonardo Spinazzola|spinazzola:5'],
+['Name a Portuguese footballer','Cristiano Ronaldo|ronaldo|cr7:1;Luis Figo|figo:2;Eusebio:3;Bruno Fernandes:1;Bernardo Silva:2;Joao Felix|felix:2;Rafael Leao|leao:2;Pepe:2;Ruben Dias:3;Joao Cancelo|cancelo:3;Diogo Jota|jota:3;Vitinha:3;Nuno Mendes:4;Joao Neves:4;Goncalo Ramos:4;Rui Costa:4;Deco:4;Ricardo Carvalho:5;Paulo Futre|futre:6;Nani:4;Ricardo Quaresma|quaresma:4;Joao Moutinho|moutinho:5;Rui Patricio|patricio:5;Diogo Costa:4;Danilo Pereira:5;William Carvalho:5;Raphael Guerreiro|guerreiro:5;Pauleta:6;Nuno Gomes:6;Simao|simao sabrosa:6;Maniche:6;Costinha:6;Paulo Ferreira:6;Ricardo|ricardo pereira:6;Andre Silva:5;Renato Sanches|sanches:5;Pedro Neto:5;Francisco Conceicao|conceicao:5;Matheus Nunes:5;Joao Palhinha|palhinha:5;Ruben Neves:4;Otavio:6;Fernando Couto|couto:6;Vitor Baia|baia:6'],
+['Name a Dutch footballer','Johan Cruyff|cruyff|cruijff:1;Marco van Basten|van basten:2;Ruud Gullit|gullit:2;Frank Rijkaard|rijkaard:3;Dennis Bergkamp|bergkamp:2;Arjen Robben|robben:1;Robin van Persie|van persie|rvp:1;Wesley Sneijder|sneijder:2;Virgil van Dijk|van dijk|vvd:1;Frenkie de Jong:2;Matthijs de Ligt|de ligt:3;Memphis Depay|depay|memphis:3;Ruud van Nistelrooy|van nistelrooy:3;Clarence Seedorf|seedorf:3;Edgar Davids|davids:3;Patrick Kluivert|kluivert:3;Marc Overmars|overmars:4;Jaap Stam|stam:4;Edwin van der Sar|van der sar:3;Ronald Koeman|koeman:4;Johan Neeskens|neeskens:5;Giovanni van Bronckhorst|van bronckhorst|gio:5;Klaas-Jan Huntelaar|huntelaar:5;Dirk Kuyt|kuyt:4;Rafael van der Vaart|van der vaart:4;Georginio Wijnaldum|wijnaldum|gini:4;Daley Blind|blind:5;Cody Gakpo|gakpo:3;Denzel Dumfries|dumfries:4;Nathan Ake|ake:4;Ryan Gravenberch|gravenberch:4;Xavi Simons|simons:3;Tijjani Reijnders|reijnders:4;Stefan de Vrij|de vrij:5;Jurrien Timber|timber:4;Jeremie Frimpong|frimpong:4;Wout Weghorst|weghorst:5;Donny van de Beek|van de beek:5;Ruud Krol|krol:6;Rob Rensenbrink|rensenbrink:6;Wim van Hanegem|van hanegem:6;Roy Makaay|makaay:6;Mark van Bommel|van bommel:5;Nigel de Jong:5;Phillip Cocu|cocu:6;Frank de Boer:5;Ronald de Boer:6;Micky van de Ven|van de ven:4;Joshua Zirkzee|zirkzee:4;Ibrahim Afellay|afellay:6;Eljero Elia|elia:6'],
+['Name an England men\'s international','Harry Kane|kane:1;Wayne Rooney|rooney:1;David Beckham|beckham:1;Steven Gerrard|gerrard:1;Frank Lampard|lampard:2;Jude Bellingham|bellingham:1;Bukayo Saka|saka:1;Phil Foden|foden:2;Declan Rice|rice:2;Raheem Sterling|sterling:3;Marcus Rashford|rashford:2;Jack Grealish|grealish:3;Kyle Walker|walker:3;John Stones|stones:3;Harry Maguire|maguire:3;Jordan Pickford|pickford:3;Luke Shaw|shaw:4;Trent Alexander-Arnold|trent|alexander arnold|taa:3;Cole Palmer|palmer:2;Jordan Henderson|henderson:4;Alan Shearer|shearer:3;Gary Lineker|lineker:3;Michael Owen|owen:4;John Terry|terry:3;Rio Ferdinand|ferdinand:3;Ashley Cole:4;Paul Scholes|scholes:3;Paul Gascoigne|gascoigne|gazza:3;Bobby Charlton:4;Bobby Moore|moore:3;Geoff Hurst|hurst:5;Gordon Banks|banks:5;Peter Shilton|shilton:5;David Seaman|seaman:5;Stuart Pearce|pearce:5;David Platt|platt:6;Teddy Sheringham|sheringham:5;Robbie Fowler|fowler:5;Emile Heskey|heskey:4;Peter Crouch|crouch:4;Michael Carrick|carrick:5;James Milner|milner:4;Theo Walcott|walcott:4;Alex Oxlade-Chamberlain|oxlade chamberlain|ox:5;Daniel Sturridge|sturridge:5;Jamie Vardy|vardy:4;Danny Welbeck|welbeck:5;Eric Dier|dier:5;Kieran Trippier|trippier:4;Mason Mount|mount:4;Jadon Sancho|sancho:4;Anthony Gordon|gordon:5;Ollie Watkins|watkins:4;Ivan Toney|toney:5;Kobbie Mainoo|mainoo:4;Marc Guehi|guehi:5;Ezri Konsa|konsa:6;Eberechi Eze|eze:5;Morgan Rogers:5;Adam Wharton|wharton:6;Kevin Keegan|keegan:5;Bryan Robson:6;Terry Butcher|butcher:6;Chris Waddle|waddle:6;John Barnes|barnes:5;Glenn Hoddle|hoddle:6;Ian Wright:5;Matt Le Tissier|le tissier:5;Tony Adams|adams:5;Gary Neville:5;Sol Campbell|campbell:5;Jamie Carragher|carragher:5;Joleon Lescott|lescott:6;Gary Cahill|cahill:5;Chris Smalling|smalling:6;Phil Jones:6;David James:6;Paul Robinson:6;Joe Hart|hart:5;Jesse Lingard|lingard:5;Dele Alli|dele|alli:5;Aaron Ramsdale|ramsdale:6;Nick Pope|pope:6;Stanley Matthews|matthews:6;Tom Finney|finney:6;Jimmy Greaves|greaves:6'],
+['Name an African player who has played in the Premier League','Mohamed Salah|salah|mo salah:1;Sadio Mane|mane:1;Didier Drogba|drogba:1;Yaya Toure:2;Kolo Toure:4;Michael Essien|essien:3;Samuel Eto\'o|eto o|etoo:4;Emmanuel Adebayor|adebayor:3;Jay-Jay Okocha|okocha:3;Nwankwo Kanu|kanu:4;Riyad Mahrez|mahrez:2;Pierre-Emerick Aubameyang|aubameyang:2;Thomas Partey|partey:3;Wilfred Ndidi|ndidi:4;Kelechi Iheanacho|iheanacho:4;Wilfried Zaha|zaha:3;Bryan Mbeumo|mbeumo:4;Yoane Wissa|wissa:5;Antoine Semenyo|semenyo:5;Mohammed Kudus|kudus:4;Jordan Ayew:5;Andre Ayew:5;John Obi Mikel|mikel|obi mikel:4;Tony Yeboah|yeboah:5;Asamoah Gyan|gyan:5;El Hadji Diouf|diouf:5;Edouard Mendy:4;Idrissa Gueye|gueye:5;Yves Bissouma|bissouma:4;Andre Onana|onana:4;Iliman Ndiaye|ndiaye:5;Ola Aina|aina:5;Alex Iwobi|iwobi:4;Ademola Lookman|lookman:4;Bertrand Traore:6;Said Benrahma|benrahma:5;Hakim Ziyech|ziyech:4;Steven Pienaar|pienaar:5;Benni McCarthy|mccarthy:5;Lucas Radebe|radebe:5;Sulley Muntari|muntari:6;Obafemi Martins|martins:5;Yakubu|yakubu aiyegbeni:5;Salomon Kalou|kalou:5;Daniel Amokachi|amokachi:6;Celestine Babayaro|babayaro:6;Peter Odemwingie|odemwingie:5;Victor Moses|moses:5;Cheick Tiote|tiote:5;Papiss Cisse:5;Demba Ba:5;Gervinho:5;Wilfried Bony|bony:5;Cheikhou Kouyate|kouyate:6;Jean Michael Seri|seri:6;Naby Keita|keita:4;Hakim Ziyech:4;Nicolas Jackson:3;Frank Onyeka|onyeka:6;Taiwo Awoniyi|awoniyi:5;Calvin Bassey|bassey:5;Alex Song|song:5;Lauren:6;Sebastien Bassong|bassong:6;Kalidou Koulibaly|koulibaly:4'],
+['Name a famous football stadium','Camp Nou|nou camp|spotify camp nou:1;Santiago Bernabeu|bernabeu:1;Old Trafford:1;Anfield:1;Wembley:1;San Siro|giuseppe meazza:2;Allianz Arena:2;Signal Iduna Park|westfalenstadion:2;Maracana:2;Parc des Princes:3;Emirates Stadium|emirates:2;Stamford Bridge:2;Etihad Stadium|etihad:3;Tottenham Hotspur Stadium:4;Celtic Park|parkhead:4;Ibrox:4;La Bombonera|bombonera:3;Estadio Azteca|azteca:3;Stade de France:4;Metropolitano|wanda metropolitano|riyadh air metropolitano:3;Mestalla:4;Villa Park:4;Goodison Park|goodison:4;St James\' Park|st james park:4;Allianz Stadium|juventus stadium:5;Stadio Olimpico|olimpico:4;Johan Cruyff Arena|amsterdam arena:4;Estadio da Luz|da luz:4;Estadio do Dragao|dragao:5;Stade Velodrome|velodrome:4;De Kuip:5;Philips Stadion:6;Hampden Park|hampden:5;Highbury:4;El Monumental|monumental|mas monumental:4;Elland Road:4;Ramon Sanchez Pizjuan|sanchez pizjuan|pizjuan:5;San Mames:5;Benito Villamarin|villamarin:6;Stadio Diego Armando Maradona|san paolo:5;Craven Cottage:5;Molineux:5;Selhurst Park:5;London Stadium:5;King Power Stadium:5;Amex Stadium|amex:6;Turf Moor:6;Stadium of Light:5;Bramall Lane:6;City Ground:5;Anoeta|reale arena:6;Soccer City|fnb stadium:6;Lusail Stadium|lusail:5;Luzhniki:5;Veltins-Arena|arena aufschalke:6;Volksparkstadion:6;BayArena:6;Olympiastadion:5;Hillsborough:5;Upton Park|boleyn ground:5;Vicente Calderon|calderon:5;Estadio Centenario|centenario:6;Morumbi:6;Stade Geoffroy-Guichard|geoffroy guichard:6;Rose Bowl:6;MetLife Stadium|metlife:5;BMO Field:6'],
+['Name a player who has played for both Real Madrid and Barcelona','Luis Figo|figo:1;Ronaldo Nazario|ronaldo|r9:2;Luis Enrique:2;Michael Laudrup|laudrup:3;Samuel Eto\'o|eto o|etoo:3;Javier Saviola|saviola:4;Bernd Schuster|schuster:4;Gheorghe Hagi|hagi:5;Robert Prosinecki|prosinecki:5;Albert Celades|celades:6;Alfonso Perez|alfonso:6;Julen Lopetegui|lopetegui:6;Ricardo Zamora|zamora:6'],
+["Name a club that has played in Ligue 1","Paris Saint-Germain|psg:1;Marseille|olympique de marseille|om:1;Lyon|olympique lyonnais|ol:2;Monaco|as monaco:2;Lille|losc:3;Rennes|stade rennais:3;Nice|ogc nice:3;Lens|rc lens:3;Bordeaux|girondins:3;Saint-Etienne|asse|saint etienne|st etienne:3;Nantes:3;Montpellier:4;Strasbourg|rc strasbourg:4;Reims|stade de reims:4;Toulouse:4;Brest|stade brestois:4;Lorient:5;Auxerre:5;Metz:5;Le Havre:5;Angers:5;Guingamp:5;Sochaux:5;Bastia:5;Caen:5;Nancy:5;Ajaccio|ac ajaccio:6;Troyes:6;Dijon:6;Clermont:6;Nimes:6;Evian|evian thonon gaillard:6;Arles-Avignon:6;Istres:6;Grenoble:6;Valenciennes:6;Le Mans:6;Boulogne:6;Sedan:6;Gueugnon:6;Paris FC:5"],
+["Name a Belgian footballer","Kevin De Bruyne|de bruyne|kdb:1;Eden Hazard|hazard:1;Thibaut Courtois|courtois:1;Romelu Lukaku|lukaku:1;Vincent Kompany|kompany:2;Dries Mertens|mertens:3;Axel Witsel|witsel:3;Marouane Fellaini|fellaini:3;Jan Vertonghen|vertonghen:3;Toby Alderweireld|alderweireld:4;Yannick Carrasco|carrasco:4;Youri Tielemans|tielemans:3;Jeremy Doku|doku:2;Leandro Trossard|trossard:3;Lois Openda|openda:4;Amadou Onana:4;Charles De Ketelaere|de ketelaere:4;Michy Batshuayi|batshuayi:4;Divock Origi|origi:4;Adnan Januzaj|januzaj:5;Christian Benteke|benteke:4;Mousa Dembele:5;Thomas Vermaelen|vermaelen:5;Thomas Meunier|meunier:5;Timothy Castagne|castagne:5;Simon Mignolet|mignolet:5;Enzo Scifo|scifo:6;Jan Ceulemans|ceulemans:6;Jean-Marie Pfaff|pfaff:6;Eric Gerets|gerets:6;Marc Wilmots|wilmots:6;Dodi Lukebakio|lukebakio:5;Orel Mangala|mangala:6;Wout Faes|faes:6;Arthur Theate|theate:6;Zeno Debast|debast:6;Johan Bakayoko|bakayoko:5"],
+["Name a Croatian footballer","Luka Modric|modric:1;Ivan Perisic|perisic:2;Ivan Rakitic|rakitic:2;Mario Mandzukic|mandzukic:2;Mateo Kovacic|kovacic:2;Josko Gvardiol|gvardiol:2;Marcelo Brozovic|brozovic:3;Davor Suker|suker:3;Zvonimir Boban|boban:4;Robert Prosinecki|prosinecki:5;Darijo Srna|srna:4;Dejan Lovren|lovren:3;Domagoj Vida|vida:4;Dominik Livakovic|livakovic:4;Andrej Kramaric|kramaric:4;Mario Pasalic|pasalic:5;Borna Sosa|sosa:5;Josip Juranovic|juranovic:5;Josip Stanisic|stanisic:5;Lovro Majer|majer:5;Martin Baturina|baturina:5;Danijel Subasic|subasic:5;Ivica Olic|olic:5;Vedran Corluka|corluka:5;Eduardo da Silva|eduardo:6;Niko Kranjcar|kranjcar:5;Slaven Bilic|bilic:5;Robert Jarni|jarni:6;Stipe Pletikosa|pletikosa:6;Alen Boksic|boksic:6;Igor Stimac|stimac:6;Ante Rebic|rebic:5;Petar Sucic|sucic:6"],
+["Name a country that has hosted (or co-hosted) the men's World Cup","Qatar:1;Brazil:1;Russia:2;Germany|west germany:2;France:2;United States|usa|us|america:1;Canada:2;Mexico:2;South Africa:2;Japan:3;South Korea|korea:3;Italy:3;England:3;Spain:3;Argentina:4;Uruguay:4;Chile:5;Sweden:5;Switzerland:6"],
+["Name a club that has played in MLS","Inter Miami|inter miami cf:1;LA Galaxy|los angeles galaxy|galaxy:1;Toronto FC|tfc:2;LAFC|los angeles fc:2;Seattle Sounders|sounders:2;CF Montreal|montreal impact|impact montreal|club foot montreal:3;Vancouver Whitecaps|whitecaps:3;Atlanta United:3;New York City FC|nycfc:3;New York Red Bulls|red bulls|metrostars:3;Portland Timbers|timbers:4;Orlando City:4;Columbus Crew|crew:4;Chicago Fire:4;Philadelphia Union:4;Nashville SC:5;Austin FC:5;FC Cincinnati|cincinnati:5;Sporting Kansas City|sporting kc|kansas city wizards:5;Real Salt Lake|rsl:5;Colorado Rapids:5;Houston Dynamo:5;FC Dallas|dallas burn:5;San Jose Earthquakes:5;Minnesota United:5;D.C. United|dc united:4;New England Revolution|revolution:5;Charlotte FC:5;St. Louis City SC|st louis city:6;San Diego FC:6;Chivas USA:6;Tampa Bay Mutiny:6;Miami Fusion:6"],
+["Name a Mexican footballer","Hugo Sanchez:2;Javier Hernandez|chicharito:1;Guillermo Ochoa|memo ochoa|ochoa:1;Rafael Marquez|rafa marquez:2;Hirving Lozano|chucky lozano|lozano:2;Raul Jimenez:2;Edson Alvarez:3;Santiago Gimenez|santi gimenez:2;Andres Guardado|guardado:3;Carlos Vela|vela:3;Hector Herrera:4;Jorge Campos:4;Cuauhtemoc Blanco:4;Giovani dos Santos|gio dos santos:4;Jared Borgetti|borgetti:5;Luis Hernandez:6;Pavel Pardo|pardo:6;Johan Vasquez:5;Cesar Montes:5;Uriel Antuna|antuna:5;Orbelin Pineda|pineda:5;Jesus Corona|tecatito:5;Miguel Layun|layun:5;Hector Moreno:6;Diego Lainez|lainez:5;Julian Quinones|quinones:5;Luis Chavez:5"],
+["Name a USA men's international","Christian Pulisic|pulisic:1;Weston McKennie|mckennie:2;Tyler Adams:3;Gio Reyna|giovanni reyna:3;Claudio Reyna:5;Tim Weah:3;Sergino Dest|dest:3;Matt Turner:3;Tim Howard:2;Landon Donovan|donovan:2;Clint Dempsey|dempsey:2;Michael Bradley:4;Jozy Altidore|altidore:3;Brad Friedel|friedel:5;Kasey Keller|keller:5;Brian McBride|mcbride:5;Oguchi Onyewu|onyewu:6;DaMarcus Beasley|beasley:5;Folarin Balogun|balogun:3;Yunus Musah|musah:4;Antonee Robinson|jedi robinson:4;Josh Sargent|sargent:4;Brenden Aaronson|aaronson:4;Tim Ream|ream:4;Chris Richards:5;Jesus Ferreira:5;Walker Zimmerman|zimmerman:5;Chris Wondolowski|wondolowski|wondo:5;Alexi Lalas|lalas:5;John Harkes|harkes:6;Eric Wynalda|wynalda:6;Steve Cherundolo|cherundolo:6;Carlos Bocanegra|bocanegra:6;Stuart Holden|holden:6;Malik Tillman|tillman:5;Ricardo Pepi|pepi:4;Haji Wright:5"],
+["Name a Canada men's international","Alphonso Davies|davies|phonzie:1;Jonathan David:1;Cyle Larin|larin:2;Tajon Buchanan|buchanan:2;Stephen Eustaquio|eustaquio:3;Atiba Hutchinson|hutchinson:3;Milan Borjan|borjan:3;Dwayne De Rosario|de rosario|dero:4;Julian de Guzman|de guzman:5;Richie Laryea|laryea:4;Alistair Johnston:3;Ismael Kone|kone:4;Jacob Shaffelburg|shaffelburg:4;Kamal Miller:5;Moise Bombito|bombito:4;Derek Cornelius|cornelius:5;Junior Hoilett|hoilett:4;Mark-Anthony Kaye|kaye:5;Jonathan Osorio|osorio:4;Sam Adekugbe|adekugbe:5;Liam Millar|millar:5;Dayne St. Clair|st clair:5;Maxime Crepeau|crepeau:5;Tosaint Ricketts|ricketts:6;Tomasz Radzinski|radzinski:6;Paul Stalteri|stalteri:6;Craig Forrest:6;Lucas Cavallini|cavallini:5;Tani Oluwaseyi|oluwaseyi:5;Niko Sigur|sigur:6"],
+["Name a club Cristiano Ronaldo has played for","Real Madrid:1;Manchester United|man united|man utd:1;Juventus|juve:2;Al Nassr|al-nassr|alnassr:3;Sporting CP|sporting lisbon|sporting:5"],
+["Name a club Zlatan Ibrahimovic has played for","AC Milan|milan:1;Paris Saint-Germain|psg:1;Manchester United|man united|man utd:2;Barcelona|barca:2;Juventus|juve:3;Inter Milan|inter:3;LA Galaxy|galaxy:3;Ajax:4;Malmo|malmo ff:5"],
+["Name a club that has played in the Saudi Pro League","Al Nassr|al-nassr|alnassr:1;Al Hilal|al-hilal|alhilal:1;Al Ittihad|al-ittihad|ittihad:2;Al Ahli|al-ahli:3;Al Shabab|al-shabab:4;Al Ettifaq|al-ettifaq|ettifaq:4;Al Taawoun|al-taawoun:5;Al Fateh|al-fateh:5;Al Fayha|al-fayha:5;Al Khaleej|al-khaleej:5;Al Qadsiah|al-qadsiah|qadsiah:5;Al Riyadh|al-riyadh:6;Damac:5;Al Raed|al-raed:6;Al Wehda|al-wehda:6;Al Okhdood|al-okhdood|al akhdoud:6;Abha:6;Al Hazem|al-hazem:6;Al Tai|al-tai:6;Al Kholood|al-kholood:6;Al Orobah|al-orobah:6;Al Najma|al-najma:6;NEOM SC|neom:6;Al Batin|al-batin:6;Ohod:6"],
+["Name a football position or role","Goalkeeper|keeper|gk|goalie:1;Striker|forward|centre forward|center forward|st|cf:1;Centre-back|center back|cb|central defender|defender:1;Midfielder|central midfielder|cm:1;Winger|wide midfielder:2;Full-back|fullback|right back|left back|rb|lb:2;Wing-back|wingback|rwb|lwb:3;Sweeper|libero:4;Defensive midfielder|holding midfielder|cdm|dm|number 6:3;Attacking midfielder|playmaker|cam|number 10:3;False nine|false 9:4;Box-to-box midfielder|box to box:4;Regista|deep-lying playmaker:5;Trequartista:5;Mezzala:6;Inverted winger:5;Target man:4;Poacher|fox in the box:5;Sweeper keeper:5;Inverted full-back:6;Second striker|shadow striker:5;Anchor man|anchor:6;Captain|skipper:4"],
+["Name a football trophy, award or competition","World Cup:1;Champions League|ucl:1;European Championship|euro|euros:2;Copa America:2;Premier League:2;Ballon d'Or:2;FA Cup:3;Europa League:3;Club World Cup:3;La Liga|liga:3;Copa del Rey:4;Coupe de France:5;DFB-Pokal|dfb pokal:5;Coppa Italia:5;Africa Cup of Nations|afcon|can:4;Asian Cup:5;Gold Cup:5;Copa Libertadores|libertadores:4;Conference League:4;UEFA Super Cup|super cup:4;Community Shield:4;League Cup|carabao cup|efl cup:4;Nations League:4;Golden Boot:4;Confederations Cup:5;Copa Sudamericana:5;Trophee des Champions:6;Supercopa de Espana|spanish super cup:5;Intertoto Cup:6;Cup Winners' Cup|cup winners cup:6;Olympic football tournament|olympics:5;CONCACAF Champions Cup|concacaf champions league:6;AFC Champions League:6;CAF Champions League:6;Leagues Cup:6;MLS Cup:5;Puskas Award|puskas:5;Golden Ball:5;Golden Glove:5;Kopa Trophy:6;The Best FIFA Award|fifa the best:5;Yashin Trophy:6"],
+["Name a football skill or trick","Bicycle kick|overhead kick|chilena:1;Nutmeg|panna:2;Step-over|stepover|scissors:2;Rabona:3;Elastico|flip flap:3;Cruyff turn:3;Rainbow flick|rainbow|sombrero:3;Scorpion kick:4;Roulette|marseille turn|zidane spin|maradona turn:3;Panenka:3;Chip|lob:2;Volley:2;Header:1;Dribble|dribbling:1;Knuckleball:4;Trivela|outside of the boot:4;Backheel|heel flick:3;La Croqueta|croqueta:4;Hocus pocus:6;Seal dribble:6;Ronaldo chop:5;Drag back|sole roll:5;Body feint:5;Diving header:4;Curler|finesse shot:4;Through ball:4;One-two|give and go:4;Cross:3;Slide tackle:3"],
+["Name a football boot or kit brand","Nike:1;Adidas:1;Puma:1;New Balance:2;Under Armour:3;Umbro:3;Kappa:3;Mizuno:3;Joma:4;Hummel:4;Macron:4;Le Coq Sportif:4;Lotto:4;Diadora:4;Castore:5;Errea:5;Uhlsport:5;Kelme:5;Penalty:6;Asics:4;Skechers:5;Mitre:5;Admiral:6;Fila:5;Reebok:4;Pony:6;Patrick:6;Hummel:4"],
+["Name a famous football derby or rivalry","El Clasico|clasico|real madrid vs barcelona:1;Manchester derby:2;North London derby:2;Merseyside derby:3;Derby della Madonnina|milan derby:3;Superclasico|boca vs river:2;Old Firm|celtic vs rangers:3;Le Classique|psg vs marseille:3;Der Klassiker|klassiker|bayern vs dortmund:3;Revierderby|ruhr derby:4;Madrid derby|derbi madrileno:3;Derby d'Italia|inter vs juventus:4;Derby della Capitale|rome derby:4;Tyne-Wear derby:5;North West derby|liverpool vs manchester united:3;Seville derby|gran derbi:5;Intercontinental derby|fenerbahce vs galatasaray:5;Eternal derby|belgrade derby:5;Fla-Flu:6;Derby della Mole|turin derby:5;Derby della Lanterna|genoa derby:6;Basque derby|derbi vasco:5;O Classico|benfica vs porto:5;Lisbon derby:5;De Klassieker|ajax vs feyenoord:5;El Trafico|galaxy vs lafc:5;Canadian Classique|toronto vs montreal:6;Clasico Nacional|america vs chivas:5;Cascadia Cup|seattle vs portland:6"],
+["Name a national team nickname","Les Bleus:1;La Albiceleste|albiceleste:1;Three Lions:1;La Roja:2;Selecao|canarinha:2;Oranje:2;Azzurri|gli azzurri:2;Die Mannschaft:2;Red Devils|rode duivels|diables rouges:3;Vatreni:4;Super Eagles:3;Black Stars:4;Atlas Lions:3;Socceroos:4;Los Ticos:5;El Tri:4;La Celeste:4;Indomitable Lions:4;Pharaohs:4;Les Elephants|elephants:5;Lions of Teranga|teranga lions:4;Desert Foxes|fennecs|les fennecs:5;Samurai Blue:4;Taeguk Warriors:5;Team Melli:6;Green Falcons:6;Los Cafeteros:5;La Vinotinto:6;La Blanquirroja:6;The Dragons|y dreigiau:5;Tartan Army:5;Boys in Green:6;Danish Dynamite:5;La Nati|nati:6;Bafana Bafana:4;Eagles of Carthage:6;Les Rouges|canmnt:6"],
+["Name a club nickname","Red Devils:1;Gunners:1;Los Blancos|merengues:1;Blaugrana|cules|culers:2;Old Lady|vecchia signora|bianconeri:2;Rossoneri:3;Nerazzurri:3;Spurs|lilywhites:2;Toffees:3;Magpies:3;Hammers|irons:3;Foxes:3;Villans:4;Seagulls:4;Saints:4;Cottagers:5;Canaries:5;Hornets:5;Black Cats:5;Clarets:5;Cherries:5;Bees:5;Blades:6;Owls:6;Potters:6;Baggies:6;Colchoneros:4;Los Che|che:5;Yellow Submarine|submarino amarillo:4;Los Leones|lions:5;Die Schwarzgelben|black and yellows:5;FC Hollywood:5;Die Werkself|werkself:6;Die Knappen|konigsblauen:6;Partenopei:5;Giallorossi:4;Biancocelesti:5;La Dea:5;La Viola|viola:5;Xeneizes:5;Millonarios:5;The Bhoys|bhoys:5;The Gers|gers:5;Galacticos:3;Citizens|cityzens|sky blues:3"],
+["Name something you'd find on a football pitch or in a stadium","Goal|goalpost|net|goal net:1;Ball|football:1;Corner flag:2;Penalty spot:2;Centre circle|center circle:3;Referee|ref:2;Grass|turf|pitch:2;Penalty box|penalty area|18 yard box|box:2;Six-yard box|goal area:3;Halfway line:3;Dugout|bench:3;Crossbar:3;Fans|crowd|supporters:2;Floodlights:4;Scoreboard:4;Assistant referee|linesman:4;VAR monitor|var:4;Technical area:5;Advertising boards|ad boards:5;Ball boy|ballboy:4;Mascot:4;Stands|terraces:3;Tunnel:5;Corner arc:5;Penalty arc|the d:6;Substitution board:6;Sprinklers:6;Water bottles:6;Stretcher:6;TV cameras|cameras:5;Players:2;Coach|manager:3;Snack bar|concession stand|hot dog:5;Goal-line technology:6"],
+["Name a football video game or series","FIFA:1;EA Sports FC|ea fc:1;Pro Evolution Soccer|pes:2;eFootball:3;Football Manager|fm:2;Rocket League:4;Mario Strikers:4;Inazuma Eleven:4;Sensible Soccer:5;Championship Manager:5;Captain Tsubasa:5;FIFA Street:4;Winning Eleven:5;Kick Off:6;Dream League Soccer|dls:4;Score Hero:5;Top Eleven:5;UFL:5;Rematch:5;Virtua Striker:6;Red Card:6;New Star Soccer:5;Soccer Physics:5;Head Soccer:5;Mario Smash Football:6"],
+["Name a football rule or term","Offside:1;Penalty:1;Free kick:1;Corner kick|corner:1;Yellow card:1;Red card:1;Handball:2;Throw-in:2;Goal kick:2;Foul:2;Hat-trick|hat trick:2;Extra time:3;Stoppage time|injury time|added time:3;Advantage:4;Kick-off:3;Golden goal:4;Away goals rule:4;Back-pass rule:5;Dive|simulation:4;Clean sheet:3;Own goal:3;Brace:4;Tiki-taka:4;Gegenpressing:4;Parking the bus:4;Catenaccio:5;Total football:5;Silver goal:6;Dropped ball:5;Professional foul:5;Indirect free kick:5;Penalty shootout:3;Wall:4;Assist:3;Offside trap:5;Zonal marking:5;Man marking:5;Counter-attack|counter attack:4;High press|pressing:4"]
+];
+const QT={fr:["Nomme un vainqueur du Ballon d'Or (hommes)","Nomme un club vainqueur de la Ligue des champions / C1","Nomme un pays champion du monde (hommes)","Nomme un pays vainqueur de l'Euro (hommes)","Nomme un club qui a joué en Premier League","Nomme un club qui a joué en Liga","Nomme un club qui a joué en Serie A","Nomme un club qui a joué en Bundesliga","Nomme un meilleur buteur de Premier League (Golden Boot)","Nomme un entraîneur vainqueur de la Ligue des champions / C1","Nomme un gardien de but pro (toutes époques)","Nomme un footballeur brésilien","Nomme un footballeur argentin","Nomme un international français","Nomme un footballeur allemand","Nomme un footballeur espagnol","Nomme un footballeur italien","Nomme un footballeur portugais","Nomme un footballeur néerlandais","Nomme un international anglais","Nomme un joueur africain passé par la Premier League","Nomme un stade de foot célèbre","Nomme un joueur passé par le Real Madrid et le Barça","Nomme un club qui a joué en Ligue 1","Nomme un footballeur belge","Nomme un footballeur croate","Nomme un pays qui a organisé (ou co-organisé) la Coupe du monde masculine","Nomme un club qui a joué en MLS","Nomme un footballeur mexicain","Nomme un international américain (USA)","Nomme un international canadien","Nomme un club où a joué Cristiano Ronaldo","Nomme un club où a joué Zlatan Ibrahimović","Nomme un club qui a joué en Saudi Pro League","Nomme un poste ou un rôle au foot","Nomme un trophée, une récompense ou une compétition de foot","Nomme un geste technique de foot","Nomme une marque de crampons ou de maillots","Nomme un derby ou une rivalité célèbre","Nomme le surnom d’une équipe nationale","Nomme le surnom d’un club","Nomme un truc qu’on trouve sur un terrain ou dans un stade","Nomme un jeu vidéo de foot","Nomme une règle ou un terme de foot"],
+es:["Nombra a un ganador del Balón de Oro (masculino)","Nombra un club campeón de la Champions / Copa de Europa","Nombra una selección campeona del Mundial (masculino)","Nombra una selección campeona de la Eurocopa (masculina)","Nombra un club que haya jugado en la Premier League","Nombra un club que haya jugado en LaLiga","Nombra un club que haya jugado en la Serie A","Nombra un club que haya jugado en la Bundesliga","Nombra a un Bota de Oro de la Premier League","Nombra a un entrenador campeón de la Champions / Copa de Europa","Nombra a un portero profesional (cualquier época)","Nombra a un futbolista brasileño","Nombra a un futbolista argentino","Nombra a un internacional francés","Nombra a un futbolista alemán","Nombra a un futbolista español","Nombra a un futbolista italiano","Nombra a un futbolista portugués","Nombra a un futbolista neerlandés","Nombra a un internacional inglés","Nombra a un jugador africano que haya jugado en la Premier League","Nombra un estadio de fútbol famoso","Nombra a un jugador que haya jugado en el Real Madrid y el Barça","Nombra un club que haya jugado en la Ligue 1","Nombra a un futbolista belga","Nombra a un futbolista croata","Nombra un país que haya organizado (o coorganizado) el Mundial masculino","Nombra un club que haya jugado en la MLS","Nombra a un futbolista mexicano","Nombra a un internacional de Estados Unidos","Nombra a un internacional canadiense","Nombra un club en el que haya jugado Cristiano Ronaldo","Nombra un club en el que haya jugado Zlatan Ibrahimović","Nombra un club que haya jugado en la Saudi Pro League","Nombra una posición o rol en el fútbol","Nombra un trofeo, premio o competición de fútbol","Nombra un regate o truco de fútbol","Nombra una marca de botas o equipaciones","Nombra un derbi o rivalidad famosa","Nombra el apodo de una selección","Nombra el apodo de un club","Nombra algo que encuentras en un campo o en un estadio","Nombra un videojuego de fútbol","Nombra una regla o término del fútbol"]};
+const UI={
+en:{tag:'the daily kick-off',intro:'Seven football prompts. The rarer your answer, the further you shoot.',rules:['25 seconds per prompt. Any valid answer scores, but obvious picks barely move the ball.','Write in any language and don’t stress the spelling: “Allemagne”, “Brasil” or “mbape” all count.','Any correct answer can count: if it’s unusual, the VAR (an AI referee) checks it and tells you why if it doesn’t.','After each prompt you’ll see an answer for every tier.'],start:'Kick off',again:'See today’s match',unl:'Unlimited ∞',match:'Match',streak:'Streak',prompt:'Prompt',ph:'Type a rare answer…',nope:'isn’t on our list. Try another.',time:'Time’s up',next:'Next prompt',ft:'Full time',ex:'An answer for every tier',you:'you',ft2:'Full time',share:'Share result',copied:'Copied!',home:'Home',pts:'pts',noans:'No answer',st0:'warming up',st1:'in play',st2:'final score',
+ flav:['The whistle blew before you shot.','Everyone said that one.','Pretty common pick.','Decent pick.','Nicely hidden.','Very few would get that.','Nobody saw that coming!'],
+ verdict:[[600,'Hall of fame.'],[420,'Top-corner finish.'],[250,'Solid build-up play.'],[0,'Plenty of tap-ins today.']],
+ tiers:['Time’s up','Tap-in','Header','Volley','Screamer','Bicycle kick','Golazion'],
+ note:'A daily football rarity game. Rarity tiers are our own estimates; answers outside our list are judged by an AI referee.'},
+fr:{tag:'le coup d’envoi du jour',intro:'Sept questions foot. Plus ta réponse est rare, plus ta frappe va loin.',rules:['25 secondes par question. Toute bonne réponse marque, mais les évidences font à peine bouger le ballon.','Écris dans n’importe quelle langue, sans stresser l’orthographe : « Germany », « Brasil » ou « mbape » passent.','Toute bonne réponse peut compter : si elle est inhabituelle, la VAR (un arbitre IA) la vérifie et t’explique pourquoi si elle est refusée.','Après chaque question, tu vois une réponse pour chaque palier.'],start:'Coup d’envoi',again:'Voir le match du jour',unl:'Illimité ∞',match:'Match',streak:'Série',prompt:'Question',ph:'Écris une réponse rare…',nope:'n’est pas sur notre liste. Essaie autre chose.',time:'Temps écoulé',next:'Question suivante',ft:'Fin du match',ex:'Une réponse pour chaque palier',you:'toi',ft2:'Fin du match',share:'Partager',copied:'Copié !',home:'Accueil',pts:'pts',noans:'Pas de réponse',st0:'échauffement',st1:'en jeu',st2:'score final',
+ flav:['L’arbitre a sifflé avant ta frappe.','Tout le monde a dit ça.','Réponse assez courante.','Bon choix.','Bien cachée.','Très peu de gens trouvent ça.','Personne ne l’avait vue venir !'],
+ verdict:[[600,'Panthéon du foot.'],[420,'Lucarne !'],[250,'Belle construction.'],[0,'Beaucoup de buts faciles aujourd’hui.']],
+ tiers:['Temps écoulé','But facile','Tête','Volée','Frappe de mule','Retourné','Golazion'],
+ note:'Un jeu foot quotidien de réponses rares. Les paliers de rareté sont nos estimations ; les réponses hors de notre liste sont jugées par un arbitre IA.'},
+es:{tag:'el saque inicial del día',intro:'Siete preguntas de fútbol. Cuanto más rara tu respuesta, más lejos llega el disparo.',rules:['25 segundos por pregunta. Toda respuesta válida suma, pero las obvias apenas mueven el balón.','Escribe en cualquier idioma y sin miedo a la ortografía: “Germany”, “Brésil” o “mbape” valen.','Cualquier respuesta correcta puede valer: si es inusual, el VAR (un árbitro IA) la revisa y te explica por qué si no vale.','Tras cada pregunta verás una respuesta de cada nivel.'],start:'Saque inicial',again:'Ver el partido de hoy',unl:'Ilimitado ∞',match:'Partido',streak:'Racha',prompt:'Pregunta',ph:'Escribe una respuesta rara…',nope:'no está en nuestra lista. Prueba otra.',time:'Se acabó el tiempo',next:'Siguiente',ft:'Final del partido',ex:'Una respuesta de cada nivel',you:'tú',ft2:'Final',share:'Compartir',copied:'¡Copiado!',home:'Inicio',pts:'pts',noans:'Sin respuesta',st0:'calentando',st1:'en juego',st2:'resultado final',
+ flav:['Pitaron antes de tu disparo.','Todo el mundo dijo eso.','Respuesta bastante común.','Buena elección.','Bien escondida.','Muy poca gente la saca.','¡Nadie la vio venir!'],
+ verdict:[[600,'Salón de la fama.'],[420,'¡Por la escuadra!'],[250,'Buena elaboración.'],[0,'Muchos goles fáciles hoy.']],
+ tiers:['Tiempo','Gol fácil','Cabezazo','Volea','Zapatazo','Chilena','Golazion'],
+ note:'Un juego diario de fútbol de respuestas raras. Los niveles de rareza son estimaciones nuestras; las respuestas fuera de nuestra lista las juzga un árbitro IA.'}};
+const TIERS=[{p:0,c:'#7d8b84',i:'✕',bar:0},{p:10,c:'#c9d3cc',i:'•',bar:92},{p:15,c:'#7cc6ff',i:'▲',bar:60},{p:30,c:'#6fe08a',i:'◆',bar:32},{p:60,c:'#ffd23f',i:'✦',bar:14},{p:85,c:'#ff9a4d',i:'✸',bar:5},{p:100,c:'#ff6fae',i:'★',bar:1.5}];
+const EMO=['⬛','⬜','🟦','🟩','🟨','🟧','🟥'];
+
+// Multilingual + loose-spelling matching
+const TR={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'i','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'sh','ы':'y','э':'e','ю':'yu','я':'ya','ь':'','ъ':'','і':'i','ї':'i','є':'e','α':'a','β':'v','γ':'g','δ':'d','ε':'e','ζ':'z','η':'i','θ':'th','ι':'i','κ':'k','λ':'l','μ':'m','ν':'n','ξ':'x','ο':'o','π':'p','ρ':'r','σ':'s','ς':'s','τ':'t','υ':'y','φ':'f','χ':'ch','ψ':'ps','ω':'o','ß':'ss','ø':'o','æ':'ae','œ':'oe','ł':'l','đ':'d','ð':'d','þ':'th','ı':'i'};
+const WORDS=[
+['allemagne de l ouest|alemania occidental|westdeutschland|rfa|brd','germany'],['allemagne|alemania|alemanha|deutschland|germania|duitsland|almanya|niemcy|germaniya','germany'],
+['bresil|brasil|brasilien|brasile|brazilie|brezilya|braziliya','brazil'],['argentine|argentinien|argentinie|arjantin','argentina'],['italie|italia|italien|italiaans|italya|italiya','italy'],
+['espagne|espana|espanha|spanien|spagna|spanje|ispanya|hiszpania|ispaniya','spain'],['angleterre|inglaterra|inghilterra|engeland|ingiltere|anglia|angliya','england'],
+['pays bas|paises bajos|paises baixos|holanda|hollande|niederlande|olanda|nederland|hollanda|niderlandy|gollandiya','netherlands'],['grece|grecia|griechenland|griekenland|yunanistan|hellas|gretsiya','greece'],
+['danemark|dinamarca|danimarca|danmark|denemarken|danimarka|daniya','denmark'],['tchecoslovaquie|checoslovaquia|tschechoslowakei|cecoslovacchia|tsjechoslowakije','czechoslovakia'],
+['union sovietique|union sovietica|uniao sovietica|sowjetunion|unione sovietica|urss|cccp|sssr','soviet union'],['suisse|suiza|schweiz|svizzera|suica|zwitserland','switzerland'],['suede|suecia|schweden|svezia|zweden|isvec','sweden'],['chili','chile'],['mexique|mexiko|messico|mejico','mexico'],['etats unis|estados unidos|vereinigte staaten|stati uniti|eeuu|eua|verenigde staten|united states of america','united states'],['coree du sud|corea del sur|sudkorea|suedkorea|corea do sul|corea del sud|zuid korea','south korea'],['japon|japao|giappone','japan'],['afrique du sud|sudafrica|africa do sul|sudafrika|suedafrika|zuid afrika','south africa'],['russie|rusia|russland|rusland|rossiya','russia'],['kanada','canada'],['katar','qatar'],['belgique|belgica|belgien|belgio|belgie','belgium'],['croatie|croacia|kroatien|croazia|hrvatska','croatia'],['portogallo|portugalia|portekiz|portugaliya','portugal'],['uruguai','uruguay'],['francia|frankreich|franca|frankrijk|fransa|frantsiya','france'],
+['munique|munchen|muenchen|monaco di baviera|monachium|munih','munich'],['milano|milao|mailand','milan'],['turin|torino','turin'],['naples|napoles|neapel|napoli','napoli'],['rome|roma','roma'],
+['etoile rouge de belgrade|etoile rouge|estrella roja de belgrado|estrella roja|roter stern belgrad|roter stern|stella rossa|crvena zvezda|tsrvena zvezda','red star belgrade'],
+['steaua bucarest|steaua de bucarest|steaua bukarest','steaua bucuresti'],['bayern munich','bayern munich'],['real madri','real madrid'],['atletico de madri','atletico madrid'],
+['seville|sevilha','sevilla'],['valence','valencia'],['saragosse|zaragoza','zaragoza'],['la corogne|la coruna|corunha','la coruna'],['cologne|koeln|colonia|keulen','koln'],
+['venise|venecia|veneza|venedig','venezia'],['florence|florencia|florenz','fiorentina'],['genes|genova|genua','genoa'],['marseille|marsella|marselha|marsiglia','marseille'],
+['hambourg|hamburgo|amburgo','hamburg'],['nuremberg|nuremberga|norimberga|nurnberg','nurnberg'],['mayence|maguncia|magonza','mainz'],['brema|breme|bremen','bremen'],['francfort|francoforte|frankfurt','frankfurt'],
+['manchester utd|man u','manchester united'],['psg|paris saint germain|paris sg|paris st germain','paris saint germain'],['inter de milan|inter milao|internazionale milano','inter milan']];
+const STOP=/ (fc|cf|afc|sc|ac|the|club|de|del|da|do|dos|das|di|le|la|el|les|los|las|of|und|et|y|e|and|ss|ssc|as|vfl|vfb|tsv|sv|bv|cd|ud|rcd|sd|ca) /g;
+const WRX=WORDS.map(([a,b])=>[new RegExp(' ('+a+') ','g'),' '+b+' ']);
+function clean(s){
+  s=' '+String(s).toLowerCase().replace(/./g,c=>TR[c]??c).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+  for(const [r,b] of WRX)s=s.replace(r,b);
+  let p;do{p=s;s=s.replace(STOP,' ')}while(p!==s);
+  return s.replace(/\s+/g,' ').trim()}
+const phon=s=>s.replace(/ph/g,'f').replace(/ck|q/g,'k').replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/y/g,'i').replace(/z/g,'s').replace(/w/g,'v').replace(/ou/g,'u').replace(/ae|ai/g,'e').replace(/j/g,'g').replace(/h/g,'').replace(/(.)\1+/g,'$1').replace(/ /g,'');
+const lev=(a,b,max)=>{if(Math.abs(a.length-b.length)>max)return 99;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];let m=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<m)m=c[j]}if(m>max)return 99;p=c}return p[b.length]};
+const tol=n=>n>=11?3:n>=7?2:n>=4?1:0;
+
+const P=BANK.map(([q,raw],qi)=>{
+  const seen=new Set,list=[];
+  for(const e of raw.split(';')){const i=e.lastIndexOf(':');const names=e.slice(0,i).split('|');const k=clean(names[0]);if(!names[0]||seen.has(k))continue;seen.add(k);
+    const keys=[...new Set(names.map(clean).filter(Boolean))];list.push({name:names[0],tier:Math.min(6,Math.max(1,+e.slice(i+1))),keys})}
+  const explicit=new Set(list.flatMap(a=>a.keys)),cnt={};
+  list.forEach(a=>{const w=a.keys[0].split(' ');if(w.length>1)cnt[w.at(-1)]=(cnt[w.at(-1)]||0)+1});
+  list.forEach(a=>{const w=a.keys[0].split(' '),l=w.at(-1);if(w.length>1&&l.length>=4&&cnt[l]===1&&!explicit.has(l))a.keys.push(l)});
+  const fc={};list.forEach(a=>{const w=a.keys[0].split(' ');if(w.length>1)fc[w[0]]=(fc[w[0]]||0)+1});
+  list.forEach(a=>{const w=a.keys[0].split(' '),f=w[0];if(w.length>1&&f.length>=5&&fc[f]===1&&!explicit.has(f)&&!cnt[f])a.keys.push(f)});
+  list.forEach(a=>a.ph=a.keys.map(phon));
+  return{q,qi,list}});
+function match(p,input){
+  const k=clean(input);if(!k)return null;const kp=phon(k);if(!kp)return null;
+  for(const a of p.list)if(a.keys.includes(k))return a;
+  for(const a of p.list)if(a.ph.includes(kp))return a;
+  let best=null,bd=99;
+  for(const a of p.list)a.ph.forEach(key=>{const t=tol(key.length);if(!t)return;const d=lev(kp,key,t);if(d<=t&&d<bd){bd=d;best=a}});
+  if(best)return best;
+  const toks=k.split(' ').filter(w=>w.length>=4);
+  if(toks.length>1)for(const w of toks){const wp=phon(w);for(const a of p.list)if(a.ph.some(key=>key===wp&&key.length>=4))return a}
+  return null}
+
+const TZ='America/Toronto';const dayStr=d=>d.toLocaleDateString('en-CA',{timeZone:TZ});
+let today=dayStr(new Date());
+const rng=seed=>{let h=1779033703^seed.length;for(const ch of seed){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
+const pick7=r=>{const idx=P.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,7)};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+
+const HOW={en:'▸ How to play',fr:'▸ Comment jouer',es:'▸ Cómo jugar'};
+const LINE={en:'Seven prompts a day, same for everyone. Rare answers fly further. Obvious ones barely count. One in a golazion.',fr:'Sept questions par jour, les mêmes pour tout le monde. Les réponses rares vont plus loin. Les évidences comptent à peine. Une sur un golazion.',es:'Siete preguntas al día, las mismas para todos. Las respuestas raras llegan más lejos. Las obvias apenas cuentan. Una entre un golazion.'};
+
+/* ================= STADIUM CANVAS ================= */
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W,H,skyB,standB,pT,ballY,gR,x0,stars=[],fans=[],players=[],parts=[],rockets=[],flashes=[],trail=[],dust=[];
+let exc=.15,shake=0,waveX=-99,ledFlash=null,ledT=0,gloom=0,netB=0,kick=null,t=0,last=performance.now();
+const ball={x:0,z:0,rot:0,wob:0};let scoreTarget=0;
+const SK=['#f1c7a0','#d89a6a','#a8693f','#6b4226','#ffd9b8'];
+const TEAM=[['#3b82f6','#e8eefc'],['#ef4444','#ffd23f']];
+function resize(){
+  const vw=innerWidth,vh=innerHeight;W=vw<600?180:vw<1100?260:320;H=Math.max(140,Math.round(W*vh/vw));cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;
+  skyB=Math.round(H*.30);standB=Math.round(H*.60);pT=standB+5;ballY=Math.round(pT+(H-pT)*.55);gR=W-14;x0=Math.round(W*.08);
+  stars=[...Array(Math.round(W*skyB/90))].map(()=>({x:Math.random()*W|0,y:Math.random()*(skyB-6)|0,p:Math.random()*6.3,s:.5+Math.random()*2}));
+  fans=[];for(let y=skyB+8;y<standB-3;y+=4){const row=(y-skyB)/4|0;for(let x=1+(row%2);x<W-1;x+=3){if(Math.random()<.12)continue;const team=x<W/2?0:1;fans.push({x,y,ph:Math.random()*6.3,sk:SK[(Math.random()*SK.length)|0],sh:TEAM[team][Math.random()<.65?0:1],arm:Math.random()<.3})}}
+  players=[...Array(4)].map((_,i)=>({x:x0+20+i*30,y:pT+6+((H-pT-14)*(i%2?.25:.75))|0,ph:Math.random()*6,team:i%2,sp:.25+Math.random()*.2}));
+  players.push({x:gR-4,y:ballY,ph:0,team:2,sp:.3,gk:1});
+  dust=[...Array(30)].map(()=>({x:Math.random()*W,y:skyB+Math.random()*(standB-skyB),v:.05+Math.random()*.1}));
+  ball.x=posX(scoreTarget);
+}
+const posX=s=>s>=700?gR+5:x0+(gR-6-x0)*s/700;
+const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x|0,y|0,w|0,h|0)};
+function burst(x,y,n,cols,sp,g){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=Math.random()*sp;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(g?sp*.6:0),l:1,c:cols[i%cols.length],g:g||0,s:Math.random()<.3?2:1})}}
+function confetti(n){const cols=['#ffd23f','#ff6fae','#7cc6ff','#6fe08a','#fff','#ff9a4d'];for(let i=0;i<n;i++)parts.push({x:Math.random()*W,y:-Math.random()*40,vx:(Math.random()-.5)*.4,vy:.3+Math.random()*.5,l:3,c:cols[i%6],g:.002,s:2,cf:1,ph:Math.random()*6})}
+function rocket(){rockets.push({x:W*.15+Math.random()*W*.7,y:standB,vy:-(1.6+Math.random()*.8),c:['#ffd23f','#ff6fae','#7cc6ff','#6fe08a','#ffffff'][(Math.random()*5)|0]})}
+
+function draw(now){
+  const dt=Math.min(50,now-last)/16.67;last=now;t+=dt/60;
+  exc+=(.15-exc)*.006*dt;gloom*=Math.pow(.985,dt);shake*=Math.pow(.9,dt);netB*=Math.pow(.93,dt);
+  cx.save();if(shake>.3)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  // sky
+  const g=cx.createLinearGradient(0,0,0,skyB);g.addColorStop(0,'#05061a');g.addColorStop(1,'#26306e');cx.fillStyle=g;cx.fillRect(-4,-4,W+8,skyB+4);
+  for(const s of stars){const a=.35+.65*Math.abs(Math.sin(t*s.s+s.p));R(s.x,s.y,1,1,`rgba(255,255,240,${a})`)}
+  R(W*.8,8,6,6,'#fff6d5');R(W*.8+1,9,2,2,'#e9dfb8');
+  if(Math.sin(t*.37)>.995){burst(Math.random()*W,6,1,['#fff'],0,0);parts.push({x:Math.random()*W*.6,y:4,vx:1.6,vy:.5,l:.6,c:'#fff',g:0,s:1,ss:1})}
+  // blimp
+  const bx=((t*4)%(W+60))-40,by=skyB*.35;R(bx,by,20,6,'#c8cde6');R(bx+2,by-1,16,1,'#dfe3f5');R(bx+2,by+6,16,1,'#9aa1c4');R(bx+8,by+7,5,2,'#5a6190');R(bx+20,by+2,3,2,'#9aa1c4');
+  for(let i=0;i<4;i++)R(bx+3+i*4,by+2,3,2,['#ffd23f','#ff6fae','#7cc6ff','#6fe08a'][(i+(t*2|0))%4]);if(Math.sin(t*6)>0)R(bx+1,by+3,1,1,'#ff4d4d');
+  // rockets
+  for(const r of rockets){r.y+=r.vy*dt;r.vy+=.02*dt;R(r.x,r.y,1,2,r.c);if(Math.random()<.5)parts.push({x:r.x,y:r.y+2,vx:0,vy:.1,l:.4,c:'#ffb36b',g:0,s:1});if(r.vy>-.15){burst(r.x,r.y,34,[r.c,'#fff'],1.3,.02);r.d=1;exc=1}}
+  rockets=rockets.filter(r=>!r.d);
+  // roof + stands
+  R(0,skyB,W,3,'#11143a');R(0,skyB+3,W,standB-skyB-3,'#1b1f4a');
+  for(let y=skyB+8;y<standB-3;y+=4)R(0,y+2,W,2,(y/4)%2?'#252a5e':'#2c3270');
+  for(const d of dust){d.y-=d.v*dt;if(d.y<skyB)d.y=standB;R(d.x,d.y,1,1,'rgba(255,250,220,.25)')}
+  const amp=exc*3.2,dim=gloom;
+  if(waveX>-40){waveX+=2.2*dt;if(waveX>W+40)waveX=-99}
+  for(const f of fans){let o=Math.round(Math.max(0,Math.sin(t*(6+exc*10)+f.ph))*amp);if(Math.abs(f.x-waveX)<8)o+=3;
+    const y=f.y-o;R(f.x,y+2,2,2,dim>.3?'#3a3f63':f.sh);R(f.x,y,2,2,dim>.3?'#55597a':f.sk);if(f.arm&&exc>.45){R(f.x-1,y-1,1,2,f.sk);R(f.x+2,y-1,1,2,f.sk)}}
+  if(Math.random()<exc*.9*dt)flashes.push({x:Math.random()*W|0,y:skyB+6+Math.random()*(standB-skyB-10)|0,l:1});
+  for(const f of flashes){f.l-=.12*dt;R(f.x-1,f.y,3,1,`rgba(255,255,255,${f.l})`);R(f.x,f.y-1,1,3,`rgba(255,255,255,${f.l})`)}flashes=flashes.filter(f=>f.l>0);
+  // floodlight towers + beams
+  for(const side of [0,1]){const tx=side?W-10:6,ty=skyB-26;R(tx+3,ty+6,2,standB-ty,'#3a3f6e');
+    const fl=.85+.15*Math.sin(t*23+side*2)*Math.sin(t*7);
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++)R(tx+i*3-1,ty+j*3,2,2,`rgba(255,252,225,${fl})`);
+    const sw=Math.sin(t*.6+side*3)*W*.06;cx.fillStyle=`rgba(255,250,215,${.05+exc*.05})`;cx.beginPath();cx.moveTo(tx+3,ty+3);cx.lineTo((side?W*.18:W*.62)+sw,H);cx.lineTo((side?W*.42:W*.86)+sw,H);cx.closePath();cx.fill()}
+  // LED boards
+  ledT+=dt*(.4+exc);
+  for(let x=0;x<W;x+=8){const k=((x/8|0)+(ledT/4|0))%4;R(x,standB,8,5,ledFlash&&ledFlash.l>0?(k%2?ledFlash.c:'#111'):['#ff4d6d','#ffd23f','#3b82f6','#111'][k])}
+  if(ledFlash)ledFlash.l-=.01*dt;
+  // pitch
+  const sw=W/12;for(let i=0;i<12;i++)R(i*sw,pT,sw+1,H-pT,i%2?'#1f8442':'#1a7339');
+  const L='rgba(255,255,255,.75)';R(3,pT+2,W-6,1,L);R(3,H-3,W-6,1,L);R(3,pT+2,1,H-pT-5,L);R(W/2,pT+2,1,H-pT-5,L);
+  const ph=H-pT,cr=Math.min(14,ph*.3);cx.strokeStyle=L;cx.lineWidth=1;cx.beginPath();cx.ellipse(W/2+.5,ballY-ph*.05,cr*1.4,cr,0,0,6.28);cx.stroke();
+  cx.strokeRect(3.5,ballY-ph*.32,W*.1,ph*.5);cx.strokeRect(W-3.5-W*.1,ballY-ph*.32,W*.1,ph*.5);
+  // goal (right)
+  const gy=ballY-11,nb=netB*3;R(gR,gy,1,14,'#fff');R(gR,gy,W-gR,1,'#fff');for(let y=gy+2;y<gy+14;y+=2)R(gR+1,y,W-gR-1+nb,1,'rgba(255,255,255,.4)');for(let x=gR+2;x<W;x+=2)R(x+nb*(x-gR)/14,gy+1,1,13,'rgba(255,255,255,.4)');
+  // players
+  for(const p of players){const tgt=p.gk?ballY-6+Math.sin(t*1.5)*5:null;
+    if(p.gk){p.y+=(tgt-p.y)*.04*dt}else{const tx=Math.min(gR-16,Math.max(8,ball.x+(p.team?14:-14)+Math.sin(t*.7+p.ph)*20));p.x+=Math.sign(tx-p.x)*Math.min(Math.abs(tx-p.x),p.sp*dt*(1+exc));}
+    const run=(t*10+p.ph|0)%2,c=p.team===2?'#22c55e':TEAM[p.team][0];
+    if(exc>.7&&!p.gk){p.jy=Math.abs(Math.sin(t*9+p.ph))*3}else p.jy=0;
+    const px=p.x|0,py=(p.y-p.jy)|0;R(px-1,py+7,4,1,'rgba(0,0,0,.25)');R(px,py,2,2,'#f1c7a0');R(px-1,py+2,4,3,c);R(px-1+run,py+5,1,2,'#111');R(px+2-run,py+5,1,2,'#111')}
+  // ball
+  if(kick){const k=Math.min(1,(now-kick.t0)/kick.dur),e=1-Math.pow(1-k,3);ball.x=kick.fx+(kick.tx-kick.fx)*e;ball.z=kick.h*4*k*(1-k)+(k>.8?Math.abs(Math.sin((k-.8)*15))*kick.h*.08:0);ball.rot+=dt*.6*(1-k);
+    trail.push({x:ball.x,y:ballY-ball.z,l:1,c:kick.c});if(k>=1){kick=null;if(scoreTarget>=700){netB=3;shake=4;burst(gR+3,ballY-4,30,['#fff','#ffd23f'],1,.02)}}}
+  if(ball.wob>0){ball.wob-=dt*.03}
+  for(const p of trail){p.l-=.05*dt;R(p.x,p.y,2,2,p.c+Math.round(Math.max(0,p.l)*200).toString(16).padStart(2,'0'))}trail=trail.filter(p=>p.l>0);
+  const bxp=Math.round(ball.x+Math.sin(ball.wob*20)*ball.wob*3),byp=Math.round(ballY-ball.z);
+  R(bxp-3,ballY+4,7,1,'rgba(0,0,0,.35)');R(bxp-2,byp-3,5,7,'#fff');R(bxp-3,byp-2,7,5,'#fff');const fr=(ball.rot|0)%3;R(bxp-1,byp-1,2,2,'#14182e');if(fr==0){R(bxp-3,byp,1,1,'#14182e');R(bxp+2,byp-2,1,1,'#14182e');R(bxp,byp+3,1,1,'#14182e')}else if(fr==1){R(bxp+3,byp,1,1,'#14182e');R(bxp-2,byp-2,1,1,'#14182e');R(bxp-1,byp+3,1,1,'#14182e')}else{R(bxp,byp-3,1,1,'#14182e');R(bxp-3,byp+1,1,1,'#14182e');R(bxp+2,byp+2,1,1,'#14182e')}
+  // particles
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.cf){p.ph+=.1*dt;p.x+=Math.sin(p.ph)*.3}p.l-=(p.cf?.004:.018)*dt;const a=Math.max(0,Math.min(1,p.l));cx.globalAlpha=a;R(p.x,p.y,p.s,p.cf?(Math.sin(p.ph)>0?2:1):p.s,p.c);if(p.ss)for(let i=1;i<6;i++)R(p.x-i*1.6,p.y-i*.5,1,1,'rgba(255,255,255,'+(.6-i*.1)+')');cx.globalAlpha=1}
+  parts=parts.filter(p=>p.l>0&&p.y<H+4);
+  // night vignette when gloomy
+  if(gloom>.05){cx.fillStyle=`rgba(5,6,26,${gloom*.45})`;cx.fillRect(0,0,W,H)}
+  cx.restore();
+  requestAnimationFrame(draw);
+}
+function celebrate(tier,from,to){
+  const C=TIERS[tier].c;
+  if(!tier){ball.wob=1;gloom=1;exc=.05;shake=1;return}
+  kick={t0:performance.now(),dur:1300,fx:from,tx:to,h:14+tier*7,c:C};
+  exc=Math.min(1,.25+tier*.14);shake=tier*1.2;ledFlash={c:C,l:2};
+  burst(from,ballY,8+tier*3,['#5fbf6a','#2e7d3a'],.8,.03);
+  if(tier>=3)confetti(tier*18);
+  if(tier>=5){for(let i=0;i<(tier===6?6:2);i++)setTimeout(rocket,i*280)}
+  if(tier===6)waveX=-10;
+}
+addEventListener('resize',resize);resize();requestAnimationFrame(draw);
+
+/* ================= SOUND ================= */
+const S=(()=>{let ac=null,master=null,nb=null,amb=false,on=store.get('golazion-snd')!==false;
+ function init(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  try{if(!ac){ac=new C();master=ac.createGain();master.gain.value=on?.9:0;master.connect(ac.destination);nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state==='suspended')ac.resume();if(!amb){amb=true;ambience()}}catch(e){}}
+ const ok=()=>ac&&ac.state==='running';
+ function tone(f,t0,d,type,v,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.03);return o}
+ function noise(t0,d,v,freq,q,type,att,f2){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type=type||'bandpass';f.frequency.setValueAtTime(freq,t0);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t0+d);f.Q.value=q||1;const g=ac.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+(att||.01));g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(f);f.connect(g);g.connect(master);s.start(t0);s.stop(t0+d+.05)}
+ function ambience(){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=650;f.Q.value=.6;const g=ac.createGain();g.gain.value=.05;
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.13;lg.gain.value=.022;lfo.connect(lg);lg.connect(g.gain);lfo.start();s.connect(f);f.connect(g);g.connect(master);s.start();
+  const r=ac.createBufferSource();r.buffer=nb;r.loop=true;const rf=ac.createBiquadFilter();rf.type='lowpass';rf.frequency.value=220;const rg=ac.createGain();rg.gain.value=.05;r.connect(rf);rf.connect(rg);rg.connect(master);r.start();
+  setInterval(()=>{if(!ok()||document.hidden)return;const n=ac.currentTime+.05;[0,.42,.84,1.05,1.26].forEach((d,i)=>{tone(95,n+d,.28,'sine',.18,45);if(i>2)noise(n+d,.12,.05,1500,1.2)});
+   if(Math.random()<.5)[0,.35,.7].forEach(d=>noise(n+1.9+d,.25,.035,900,2,'bandpass',.04))},7000)}
+ return{init,
+  on:()=>on,toggle(){on=!on;store.set('golazion-snd',on);if(master)master.gain.setTargetAtTime(on?.9:0,ac.currentTime,.05)},
+  click(){if(!ok())return;const n=ac.currentTime;tone(880,n,.05,'square',.05);tone(1320,n+.03,.04,'square',.03)},
+  key(){if(!ok())return;tone(1500+Math.random()*400,ac.currentTime,.018,'square',.015)},
+  tick(urg){if(!ok())return;tone(urg?1200:900,ac.currentTime,.04,'square',urg?.06:.035)},
+  wrong(){if(!ok())return;const n=ac.currentTime;tone(220,n,.14,'sawtooth',.07);tone(150,n+.12,.25,'sawtooth',.07)},
+  kick(){if(!ok())return;const n=ac.currentTime;tone(160,n,.2,'sine',.55,45);noise(n,.07,.35,2200,.8)},
+  whistle(blasts,len){if(!ok())return;let n=ac.currentTime;for(let i=0;i<(blasts||1);i++){const o=tone(2850,n,len||.35,'sine',.09);const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=32;lg.gain.value=140;l.connect(lg);lg.connect(o.frequency);l.start(n);l.stop(n+(len||.35));n+=(len||.35)+.12}},
+  cheer(lv){if(!ok())return;const n=ac.currentTime;noise(n,1.4+lv*.6,.05+lv*.045,1000,.5,'bandpass',.25);noise(n+.1,1.2+lv*.5,.03+lv*.03,2600,.7,'bandpass',.3)},
+  groan(){if(!ok())return;noise(ac.currentTime,1.5,.09,520,1.5,'bandpass',.2,220)},
+  tier(t){if(!ok())return;const n=ac.currentTime+.15,N=[523,659,784,1047,1319,1568];for(let i=0;i<t;i++)tone(N[i],n+i*.085,.16,'square',.07);
+   if(t>=5){const e=n+t*.085;[[523,659,784],[587,740,880],[659,831,988]].forEach((ch,j)=>ch.forEach(f=>tone(f,e+j*.16,j==2?.6:.14,'triangle',.08)))}
+   if(t===6){const e=n+1.2;for(let k=0;k<3;k++){tone(233,e+k*.32,.26,'sawtooth',.07);tone(277,e+k*.32,.26,'sawtooth',.07)}}},
+  boom(){if(!ok())return;const n=ac.currentTime;noise(n,.5,.25,300,.7,'lowpass');tone(70,n,.4,'sine',.3,35)}}})();
+addEventListener('pointerdown',S.init,{once:false,passive:true});addEventListener('keydown',S.init,{passive:true});
+document.addEventListener('click',e=>{if(e.target.closest('button,select,summary'))S.click()});
+document.getElementById('snd').textContent=S.on()?'🔊':'🔇';
+document.getElementById('snd').onclick=e=>{S.toggle();e.currentTarget.textContent=S.on()?'🔊':'🔇'};
+const _rocket=rocket;rocket=function(){_rocket();setTimeout(()=>S.boom(),900)};
+
+/* ================= DAILY ROTATION + LIVE ================= */
+const ORDER=(()=>{const r=rng('golazion-order-v1'),idx=P.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx})();
+const dailyIds=()=>{const n=matchNo-1,out=[];for(let k=0;k<7;k++)out.push(ORDER[(((n*7+k)%ORDER.length)+ORDER.length)%ORDER.length]);return out};
+const LX={en:{lb:'🏆 Live leaderboard',back:'← Back',nick:'Your name for the leaderboard',players:n=>n+' player'+(n==1?'':'s')+' today',said:p=>p+' of players said this',first:'First to answer this today!',nolive:'No live stats for this prompt today.',cd:'New questions in',empty:'No finished matches yet today. Be the first!',off:'The live leaderboard is offline right now.',playing:n=>n+' still playing',anon:'Anonymous'},
+fr:{lb:'🏆 Classement en direct',back:'← Retour',nick:'Ton pseudo pour le classement',players:n=>n+' joueur'+(n>1?'s':'')+' aujourd’hui',said:p=>p+' des joueurs ont dit ça',first:'Premier à répondre ça aujourd’hui !',nolive:'Pas de stats en direct pour cette question aujourd’hui.',cd:'Nouvelles questions dans',empty:'Aucun match terminé aujourd’hui. Sois le premier !',off:'Le classement en direct est indisponible pour le moment.',playing:n=>n+' en train de jouer',anon:'Anonyme'},
+es:{lb:'🏆 Clasificación en vivo',back:'← Volver',nick:'Tu nombre para la clasificación',players:n=>n+' jugador'+(n==1?'':'es')+' hoy',said:p=>p+' de los jugadores dijo esto',first:'¡Primero en responder esto hoy!',nolive:'Sin estadísticas en vivo para esta pregunta hoy.',cd:'Nuevas preguntas en',empty:'Aún no hay partidos terminados hoy. ¡Sé el primero!',off:'La clasificación en vivo no está disponible ahora.',playing:n=>n+' jugando',anon:'Anónimo'}};
+const X=()=>LX[L];
+const RUN={en:['End run','prompts','goals'],fr:['Terminer','questions','buts'],es:['Terminar','preguntas','goles']};
+const UNL=()=>G&&G.mode==='practice';
+function refill(){const r=Math.random,idx=P.map((_,i)=>i).filter(i=>!G.ids.slice(-10).includes(i));for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}G.ids.push(...idx)}
+const SKIP={en:['Skip','Skipped','You skipped this one.'],fr:['Passer','Passée','Tu as passé cette question.'],es:['Saltar','Saltada','Saltaste esta pregunta.']};
+let DB=null,ME=null,plays=[],unsub=null,wq=Promise.resolve(),liveTried=false;
+const rid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+ME=store.get('golazion-uid');if(!ME){ME=rid();store.set('golazion-uid',ME)}
+let SECRET=store.get('golazion-secret');if(!SECRET){SECRET=rid()+rid();store.set('golazion-secret',SECRET)}
+async function pull(){try{const r=await fetch('/api/today?date='+encodeURIComponent(today),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();plays=(Array.isArray(d)?d:[]).filter(p=>p&&Array.isArray(p.picks));DB=true}catch(e){if(!DB)DB=null}liveTried=true;onPlays()}
+function subscribe(){plays=[];pull()}
+setInterval(()=>{if(!document.hidden)pull()},6000);
+pull();
+function saveProgress(){if(!ME||!G||G.mode!=='daily')return;const doc={uid:ME,date:today,name:(store.get('golazion-nick')||'').slice(0,16),score:total(),picks:G.res.map(r=>({qi:r.qi,a:r.ans,t:r.tier})),done:G.res.length===7,ts:Date.now()};
+  wq=wq.then(()=>fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...doc,secret:SECRET})})).then(()=>pull()).catch(()=>{})}
+function pct(qi,name){const ans=plays.filter(p=>p.picks.some(x=>x.qi===qi&&x.a));const n=ans.length;if(!n)return{n:0};const c=ans.filter(p=>p.picks.some(x=>x.qi===qi&&x.a===name)).length;return{n,p:c/n*100}}
+const fmtP=p=>p>0&&p<1?'<1%':Math.round(p)+'%';
+function paintPct(){document.querySelectorAll('[data-pq]').forEach(el=>{const r=pct(+el.dataset.pq,el.dataset.pn);el.textContent=r.n?fmtP(r.p):'—';const bar=el.parentElement.querySelector('.bar i');if(bar&&r.n>=3)bar.style.setProperty('--w',Math.max(2,r.p)+'%')});
+  const m=document.querySelector('.mypc');if(m){const r=pct(+m.dataset.pq,m.dataset.pn);m.innerHTML=DB&&m.dataset.pn?(r.n?`<span class="live"></span>${esc(X().said(fmtP(r.p)))} · ${esc(X().players(r.n))}`:(m.dataset.pn?esc(X().first):esc(X().nolive))):''}}
+function onPlays(){if(view==='reveal')paintPct();if(view==='lb')drawBoard();const pc=document.getElementById('pcount');if(pc)pc.textContent=DB?X().players(plays.length):''}
+function untilNext(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const left=86400-((+p.hour%24)*3600+(+p.minute)*60+(+p.second));const h=left/3600|0,m=left%3600/60|0,s2=left%60;return h+':'+String(m).padStart(2,'0')+':'+String(s2).padStart(2,'0')}
+setInterval(()=>{document.querySelectorAll('.cd b').forEach(b=>b.textContent=untilNext());const d=dayStr(new Date());if(d!==today){today=d;matchNo=Math.floor((new Date(today+'T12:00:00')-new Date('2026-12-07T12:00:00'))/864e5)+1;subscribe();if(view==='home'||view==='lb')home()}},1000);
+function board(){view='lb';bot.innerHTML='';mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span><span class="live"></span>${esc(X().lb.replace('🏆 ',''))}</span><span>${esc(T().match)} #${matchNo}</span></div><div id="lbx"></div><div class="cd">${esc(X().cd)} <b>${untilNext()}</b></div><button class="ghost" id="bk" style="margin-top:10px">${esc(X().back)}</button></div>`;
+  document.getElementById('bk').onclick=()=>{G&&G.res.length===7?end():home()};drawBoard()}
+function drawBoard(){const el=document.getElementById('lbx');if(!el)return;
+  if(!DB){el.innerHTML=`<p class="flav" style="margin-top:10px">${esc(liveTried?X().off:'…')}</p>`;return}
+  const done=plays.filter(p=>p.done).sort((a,b)=>b.score-a.score||a.ts-b.ts),inprog=plays.length-done.length;
+  el.innerHTML=(done.length?`<ol class="lb">${done.slice(0,50).map((p,i)=>`<li class="${p.uid===ME?'me':''}" style="animation-delay:${i*.03}s"><span class="rk">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span>${esc(p.name||X().anon)}<br><span class="em">${p.picks.map(x=>EMO[x.t|0]||'⬛').join('')}</span></span><span></span><span class="sc">${p.score|0}</span></li>`).join('')}</ol>`:`<p class="flav" style="margin-top:10px">${esc(X().empty)}</p>`)+(inprog?`<p class="flav" style="margin-top:8px"><span class="live"></span>${esc(X().playing(inprog))}</p>`:'')}
+
+/* ================= AI REFEREE ================= */
+let AI=true;
+const VAR={en:['VAR check…','English'],fr:['Vérification VAR…','French'],es:['Revisión VAR…','Spanish']};
+async function referee(p,v){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+  try{const res=await fetch('/api/referee',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({qi:p.qi,v:v.slice(0,80),lang:L}),signal:ctl.signal});clearTimeout(to);if(!res.ok)return null;const r=await res.json();
+    if(r&&typeof r==='object'){return{match:typeof r.match==='string'?r.match:null,valid:r.valid===true&&typeof r.name==='string'&&r.name.trim().length>1,name:typeof r.name==='string'?r.name.trim().slice(0,60):'',tier:Math.min(6,Math.max(2,Math.round(+r.tier)||4)),why:typeof r.why==='string'?r.why.slice(0,140):''}}}catch(e){clearTimeout(to)}
+  return null}
+
+/* ================= GAME UI ================= */
+let L=store.get('golazion-lang')||((navigator.language||'en').slice(0,2));if(!UI[L])L='en';
+const sel=document.getElementById('lang');sel.value=L;
+const T=()=>UI[L];
+const qtext=p=>L==='en'?p.q:QT[L][p.qi];
+const tname=t=>T().tiers[t];
+const mid=document.getElementById('mid'),bot=document.getElementById('bot'),hud=document.getElementById('hud');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let G=null,timer=null,view='home',shown=0;
+const total=()=>G?G.res.reduce((s,r)=>s+TIERS[r.tier].p,0):0;
+let matchNo=Math.floor((new Date(today+'T12:00:00')-new Date('2026-12-07T12:00:00'))/864e5)+1;
+function setScore(anim){const tg=total();if(!anim){shown=tg;hud.textContent=tg;return}
+  hud.classList.remove('bump');void hud.offsetWidth;hud.classList.add('bump');const s0=shown,t0=performance.now();
+  (function tick(n){const k=Math.min(1,(n-t0)/900);shown=Math.round(s0+(tg-s0)*k);hud.textContent=shown;if(k<1)requestAnimationFrame(tick)})(t0)}
+const ic=t=>`<span class="ic" style="background:${TIERS[t].c}">${TIERS[t].i}</span>`;
+const pips=n=>`<span class="pips">${[...Array(7)].map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
+const streak=()=>{let n=0,d=Date.now();for(;;){if(!store.get('golazion-'+dayStr(new Date(d))))break;n++;d-=864e5}return n};
+function resetBall(){scoreTarget=0;kick=null;ball.x=posX(0);ball.z=0}
+
+function home(){
+  view='home';clearInterval(timer);G=null;resetBall();setScore();const u=T();
+  const done=store.get('golazion-'+today);
+  mid.innerHTML=`<div class="box hero"><h1>GOLAZION</h1><div class="tg">${u.tag}</div><div class="ln">${LINE[L]}</div>
+  <button class="go" id="go">${done?u.again:'⚽ '+u.start}</button>
+  <input class="nick" id="nick" maxlength="16" placeholder="${esc(X().nick)}" aria-label="${esc(X().nick)}" value="${esc(store.get('golazion-nick')||'')}">
+  <div class="row2"><span>${u.match} #${matchNo} · ${u.streak} ${streak()} 🔥</span><span style="display:flex;gap:6px"><button class="ghost" id="lbb">${esc(X().lb)}</button><button class="ghost" id="prac">${u.unl}</button></span></div>
+  <div class="cd">${esc(X().cd)} <b>${untilNext()}</b> · <span id="pcount">${DB?esc(X().players(plays.length)):''}</span></div>
+  <details><summary>${HOW[L]}</summary><ul>${u.rules.map(r=>`<li>${r}</li>`).join('')}</ul>
+  <div class="tl">${[1,2,3,4,5,6].map(t=>`<div>${ic(t)}<span style="color:${TIERS[t].c}">${tname(t)}</span><span>+${TIERS[t].p}</span></div>`).join('')}</div></details>
+  <p class="note">${u.note}</p></div>`;
+  bot.innerHTML='';
+  document.getElementById('go').onclick=done?()=>{G={mode:'daily',ids:done.ids,res:done.res,i:7};scoreTarget=total();ball.x=posX(scoreTarget);setScore();end()}:()=>start('daily');
+  document.getElementById('prac').onclick=()=>start('practice');
+  document.getElementById('lbb').onclick=board;document.getElementById('nick').oninput=e=>store.set('golazion-nick',e.target.value.slice(0,16));
+}
+function start(mode){S.init();S.whistle(1,.5);S.cheer(1);G={mode,ids:mode==='daily'?dailyIds():pick7(Math.random),res:[],i:0,day:today};resetBall();setScore();exc=.8;confetti(20);ask()}
+function ask(){
+  if(UNL()&&G.i>=G.ids.length-1)refill();
+  view='ask';const u=T(),p=P[G.ids[G.i]];let left=25,used=0,seg=Date.now(),run=true,busy=false;const el=()=>used+(run?Date.now()-seg:0);
+  mid.innerHTML=`<div class="box qbox"><div class="qmeta"><span>${u.prompt} ${G.i+1}${UNL()?' · ∞':'/7'}</span>${UNL()?`<span>⚽ ${Math.floor(total()/700)} ${RUN[L][2]}</span>`:pips(G.i)}<span id="secs">25s</span></div>
+  <h2 class="q">${esc(qtext(p))}</h2><div class="timer" id="tm"><div id="bar"></div></div></div>`;
+  bot.innerHTML=`<div class="box inbar"><form id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${u.ph}" aria-label="${u.ph}"><button class="shoot" aria-label="Shoot">⚽</button><button type="button" class="ghost skip" id="skip">${SKIP[L][0]} ⏭</button></form><div class="msg" id="msg"></div></div>`;
+  const inp=document.getElementById('in'),bar=document.getElementById('bar'),msg=document.getElementById('msg'),tm=document.getElementById('tm'),secs=document.getElementById('secs');
+  inp.focus();inp.addEventListener('input',()=>S.key());let lastS=25;
+  clearInterval(timer);timer=setInterval(()=>{if(!run)return;left=25-el()/1000;const cs=Math.ceil(left);if(cs!==lastS){lastS=cs;if(cs<=5&&cs>0)S.tick(cs<=3)}bar.style.width=Math.max(0,left/25*100)+'%';tm.classList.toggle('low',left<6);secs.textContent=Math.max(0,Math.ceil(left))+'s';if(left<=0){clearInterval(timer);reveal(p,null)}},100);
+  document.getElementById('skip').onclick=()=>{clearInterval(timer);reveal(p,null,1)};
+  const bad=t=>{S.wrong();msg.className='msg bad';msg.textContent=t;inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');inp.select()};
+  document.getElementById('f').onsubmit=async e=>{e.preventDefault();if(busy)return;const v=inp.value.trim();if(!v)return;let a=match(p,v);
+    if(a){clearInterval(timer);reveal(p,a);return}
+    if(!AI){bad(`“${v}” ${u.nope}`);return}
+    busy=true;used+=Date.now()-seg;run=false;inp.disabled=true;msg.className='msg var';msg.innerHTML=`<span class="varx">VAR</span> ${esc(VAR[L][0])}`;
+    const res=await referee(p,v);
+    if(view!=='ask'||!document.body.contains(inp))return;
+    busy=false;inp.disabled=false;seg=Date.now();run=true;inp.focus();
+    if(res&&res.match){a=p.list.find(x=>x.name===res.match);if(a){clearInterval(timer);reveal(p,a);return}}
+    if(res&&res.valid){const k=clean(res.name);a=p.list.find(x=>x.keys.includes(k));if(!a){a={name:res.name,tier:res.tier,keys:[k,clean(v)].filter(Boolean)};a.ph=a.keys.map(phon);p.list.push(a)}else if(!a.keys.includes(clean(v))){a.keys.push(clean(v));a.ph.push(phon(clean(v)))}clearInterval(timer);reveal(p,a);return}
+    bad(`“${v}”: ${res&&res.why?res.why:u.nope}`)};
+}
+function examples(p,mine){
+  const r=rng(today+p.qi+G.i);
+  return [6,5,4,3,2,1].map(t=>{
+    if(mine&&mine.tier===t)return{t,name:mine.name,me:1};
+    const pool=p.list.filter(a=>a.tier===t&&(!mine||a.name!==mine.name));if(!pool.length)return null;
+    return{t,name:pool[Math.floor(r()*pool.length)].name}}).filter(Boolean)}
+function reveal(p,a,skipped){
+  view='reveal';const u=T(),tier=a?a.tier:0,from=ball.x;G.res.push({tier,ans:a?a.name:'',qi:p.qi});
+  const prevT=total()-TIERS[tier].p,newT=total(),goal=UNL()&&Math.floor(newT/700)>Math.floor(prevT/700);
+  if(UNL()){scoreTarget=goal?700:newT%700;celebrate(tier,from,posX(scoreTarget));if(goal)setTimeout(()=>{scoreTarget=newT%700;kick=null;ball.x=posX(0);ball.z=0;celebrate(1,posX(0),posX(scoreTarget));exc=1;confetti(80)},1700)}
+  else{scoreTarget=newT;celebrate(tier,from,posX(scoreTarget))}setScore(true);
+  if(tier){S.kick();S.tier(tier);S.cheer(tier/6);if(goal||scoreTarget>=700)setTimeout(()=>{S.cheer(1.3);S.boom()},1300)}else{S.whistle(2,.22);S.groan()}
+  const last=!UNL()&&G.i===6;
+  const word=(tier?tname(tier).toUpperCase()+'!':skipped?SKIP[L][1].toUpperCase():u.time);
+  mid.innerHTML=`<div class="stamp" style="color:${TIERS[tier].c};--rc:${TIERS[tier].c}">${tier>=3?'<div class="rays"></div>':''}<div class="tbadge" style="background:${TIERS[tier].c}">${TIERS[tier].i}</div><b>${[...word].map((ch,i)=>`<i style="animation-delay:${.2+i*.045}s">${ch===' '?'&nbsp;':esc(ch)}</i>`).join('')}</b><span>+${TIERS[tier].p}</span></div>`;
+  bot.innerHTML=`<div class="box rbox"><div class="rh" style="background:${TIERS[tier].c}">${ic(tier).replace('background','border:2px solid #111;background')}<b>${tier?tname(tier):skipped?SKIP[L][1]:tname(0)}</b><strong>+${TIERS[tier].p}</strong></div>
+  <div class="rb"><div class="flav">${esc(qtext(p))}</div><div class="yours">${a?esc(a.name):'—'}</div><p class="flav">${skipped?SKIP[L][2]:u.flav[tier]}</p><p class="mypc" data-pq="${p.qi}" data-pn="${a?esc(a.name):''}"></p>
+  <div class="ex">${u.ex}</div>
+  ${examples(p,a).map((e,i)=>`<div class="ar${e.me?' me':''}" style="animation-delay:${.15+i*.09}s">${ic(e.t)}<span class="tn" style="color:${TIERS[e.t].c}">${tname(e.t)}</span><span>${esc(e.name)}${e.me?` <em style="color:var(--led)">(${u.you})</em>`:''}</span><span class="bar"><i style="--w:${TIERS[e.t].bar}%;background:${TIERS[e.t].c}"></i></span><span class="pc" data-pq="${p.qi}" data-pn="${esc(e.name)}">—</span><span class="pt">+${TIERS[e.t].p}</span></div>`).join('')}
+  <button class="go" id="nx">${last?u.ft:u.next} →</button>${UNL()?`<button class="ghost" id="stop" style="width:100%;margin-top:8px">${RUN[L][0]} ⏹</button>`:''}</div></div>`;
+  paintPct();saveProgress();const nx=document.getElementById('nx');const ready=Date.now()+1500;nx.onclick=()=>{if(Date.now()<ready)return;nx.onclick=null;G.i++;last?end():ask()};
+  const stp=document.getElementById('stop');if(stp)stp.onclick=()=>{G.i++;end()};
+  if(last&&G.mode==='daily')store.set('golazion-'+G.day,{ids:G.ids,res:G.res});
+}
+function end(){
+  view='end';clearInterval(timer);const u=T(),tt=total();
+  const nP=G.res.length,norm=UNL()?Math.round(tt/Math.max(1,nP)*7):tt;const verdict=u.verdict.find(([m])=>norm>=m)[1];
+  S.whistle(3,.3);S.cheer(tt/700);if(tt>=250){confetti(60);exc=1;if(tt>=420)for(let i=0;i<5;i++)setTimeout(rocket,i*350)}
+  const share=UNL()?`Golazion ⚽ ${u.unl}\n${nP} ${RUN[L][1]} · ${tt} pts · ${Math.floor(tt/700)} ⚽\n${G.res.slice(-21).map(r=>EMO[r.tier]).join('')}`:`Golazion ⚽ ${u.match+' #'+matchNo}\n${G.res.map(r=>EMO[r.tier]).join('')}\n${tt}/700`;
+  mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span>${u.ft2} · ${G.mode==='daily'?u.match+' #'+matchNo:u.unl}</span>${UNL()?'':pips(7)}</div>
+  <div class="big">${UNL()?`${tt} pts`:`${tt} / 700`}</div>${UNL()?`<p class="flav">${nP} ${RUN[L][1]} · ⚽ ${Math.floor(tt/700)} ${RUN[L][2]}</p>`:''}<p class="flav">${verdict} ${G.res.map(r=>EMO[r.tier]).join('')}</p>
+  <table><tbody>${G.res.map((r,i)=>`<tr><td>${esc(qtext(P[G.ids[i]]))}<br><b>${r.ans?esc(r.ans):u.noans}</b> · <span style="color:${TIERS[r.tier].c}">${tname(r.tier)}</span></td><td class="n">+${TIERS[r.tier].p}</td></tr>`).join('')}</tbody></table>
+  <button class="go" id="cp" style="animation:none">${u.share}</button>
+  <div class="row2"><span id="cm"></span><span style="display:flex;gap:8px"><button class="ghost" id="lbe">${esc(X().lb)}</button><button class="ghost" id="pr">${u.unl}</button><button class="ghost" id="hm">${u.home}</button></span></div><div class="cd">${esc(X().cd)} <b>${untilNext()}</b></div></div>`;
+  bot.innerHTML='';
+  document.getElementById('cp').onclick=async()=>{const cm=document.getElementById('cm');try{await navigator.clipboard.writeText(share);cm.textContent=u.copied}catch(e){cm.innerHTML='<textarea style="width:100%;height:64px;background:#05061a;color:inherit">'+esc(share)+'</textarea>'}};
+  document.getElementById('pr').onclick=()=>start('practice');document.getElementById('hm').onclick=home;document.getElementById('lbe').onclick=board;
+}
+sel.onchange=()=>{L=sel.value;store.set('golazion-lang',L);document.documentElement.lang=L;if(view==='home')home();else if(view==='end')end();else if(view==='lb')board()};
+document.documentElement.lang=L;home();
+}
+</script>
+</body>
+</html>
