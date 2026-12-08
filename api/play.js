@@ -35,9 +35,14 @@ export default async function handler(req, res) {
 
   try {
     // Make sure nobody overwrites someone else's row
-    const existing = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&select=secret`);
+    const existing = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&select=secret&limit=1`);
+    const sameDay = await supa(`plays?uid=eq.${encodeURIComponent(uid)}&date=eq.${date}&select=picks,done&limit=1`);
+    if (sameDay.length && (sameDay[0].done || (sameDay[0].picks || []).length > picks.length)) return res.status(409).json({ error: 'already_played' });
+    const acct = await supa(`accounts?uid=eq.${encodeURIComponent(uid)}&select=secret,display&limit=1`);
+    if (acct.length && acct[0].secret !== secret) return res.status(403).json({ error: 'Not yours' });
+    if (acct.length) row.name = acct[0].display;
     if (existing.length && existing[0].secret !== secret) return res.status(403).json({ error: 'Not yours' });
-    await supa('plays?on_conflict=uid', {
+    await supa('plays?on_conflict=uid,date', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(row),
