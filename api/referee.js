@@ -1,6 +1,7 @@
 export const config = { maxDuration: 30 };
 import { BANK } from './_bank.js';
 import { supa } from './_supa.js';
+import { lookup, tierForViews } from './_wiki.js';
 
 const LANGS = { en: 'English', fr: 'French', es: 'Spanish' };
 
@@ -69,6 +70,13 @@ Finish your reply with the JSON object only, on its own last line.`;
       const tier = Math.min(6, Math.max(2, Math.round(+out.tier) || 4));
       out.name = name; out.tier = tier;
       try {
+        try {
+          const pop = await lookup(name, item.sport);
+          const all = await supa(`popularity?qi=eq.${qi}&select=views`);
+          const t2 = tierForViews(pop.views, all.map((r) => r.views));
+          if (t2) out.tier = t2;
+          await supa('popularity?on_conflict=qi,name', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ qi, name, title: pop.title, views: pop.views, tier: t2 || out.tier, updated: Date.now() }) });
+        } catch (e) { console.error('popularity failed', e.message); }
         const prev = await supa(`learned?qi=eq.${qi}&name=eq.${encodeURIComponent(name)}&select=aliases,tier`);
         const aliases = [...new Set([...(prev[0]?.aliases || []), v.slice(0, 60)])].slice(0, 20);
         if (prev.length) out.tier = prev[0].tier; // keep scoring consistent for everyone
