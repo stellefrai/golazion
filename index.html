@@ -36,6 +36,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .score.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.35);color:#fff}}
 .rt{display:flex;gap:8px;align-items:center}
 .low .go,.low .logo,.low .hero h1,.low .timer.low div,.low .varx,.low .s6 b i,.low .s6 .tbadge,.low .live{animation:none!important}.low .s6 b i{color:#ffd23f;background:none;-webkit-background-clip:initial;background-clip:initial;filter:none;text-shadow:0 4px 0 #000}
+.low .box{box-shadow:0 0 0 2px #000}.low .logo,.low .score,.low .sbtn{box-shadow:none}.low .hero h1,.low .big{text-shadow:0 3px 0 #000}
 .low .stamp .rays,.low .stamp b i{animation-duration:.01s!important}.low .stamp .rays{display:none}.low .logo{animation:none}.low .hero h1{animation:none;text-shadow:0 4px 0 #000}.low .go{animation:none}
 @media(max-width:520px){#sport{max-width:92px}}
 .rt select{font:inherit;font-size:14px;background:#05061a;color:var(--ink);border:3px solid var(--edge);border-radius:0;padding:4px 6px;min-height:38px}
@@ -63,7 +64,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bot .box{animation-name:boxUp}@keyframes boxUp{from{opacity:0;transform:translateY(40px)}}
 </style>
 <div class="ui">
-  <div class="top"><div class="logo">GOLAZION</div><div class="rt"><button class="sbtn" id="perf" aria-label="Performance mode" title="Performance mode">⚡</button><button class="sbtn" id="snd" aria-label="Sound">🔊</button><div class="score" id="hud">0</div><select id="sport" aria-label="Sport"></select><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option></select></div></div>
+  <div class="top"><div class="logo">GOLAZION</div><div class="rt"><button class="sbtn" id="snd" aria-label="Sound">🔊</button><button class="sbtn" id="perf" aria-label="Performance mode" title="Performance mode">⚡</button><div class="score" id="hud">0</div><select id="sport" aria-label="Sport"></select><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option></select></div></div>
   <nav class="nav" id="nav" aria-label="Menu"></nav>
   <div class="mid" id="mid"></div>
   <div class="bot" id="bot"></div>
@@ -403,7 +404,8 @@ function drawBall(x,y){const th=TH();
   if(GOLD&&!LOW&&Math.random()<.12)parts.push({x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,vx:0,vy:-.15,l:.8,c:'#fff6c8',g:0,s:1})}
 
 function draw(now){
-  if(document.hidden||now-lastDraw<(LOW?48:15)){requestAnimationFrame(draw);return}lastDraw=now;
+  const busy=kick||rockets.length||parts.length||trail.length||flash>.02||shake>.3||gloom>.05||netB>.05||waveX>-40||exc>.3;
+  if(document.hidden||now-lastDraw<(busy?(LOW?40:15):(LOW?250:33))){requestAnimationFrame(draw);return}lastDraw=now;
   const raw=now-last,dt=Math.min(50,raw)/16.67;last=now;t+=dt/60;frames++;fc++;
   if(document.hidden){requestAnimationFrame(draw);return}
   ema=ema*.95+Math.min(100,raw)*.05;if(!LOW&&frames>120&&ema>22&&store.get('golazion-low')!==false){setLow(true)}
@@ -492,7 +494,7 @@ const S=(()=>{let unlocked=false,ac=null,master=null,nb=null,amb=false,on=store.
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   if(ac.state!=='running')ac.resume();
   if(!unlocked){unlocked=true;try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}try{const el=document.createElement('audio');el.setAttribute('playsinline','');el.loop=true;el.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';el.volume=0.01;el.play().catch(()=>{})}catch(e){}}
-  if(!amb){amb=true;ambience()}}catch(e){}}
+  }catch(e){}}
  const ok=()=>ac&&ac.state==='running';
  function tone(f,t0,d,type,v,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.03);return o}
  function noise(t0,d,v,freq,q,type,att,f2){const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const f=ac.createBiquadFilter();f.type=type||'bandpass';f.frequency.setValueAtTime(freq,t0);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t0+d);f.Q.value=q||1;const g=ac.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+(att||.01));g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(f);f.connect(g);g.connect(master);s.start(t0);s.stop(t0+d+.05)}
@@ -509,7 +511,7 @@ const S=(()=>{let unlocked=false,ac=null,master=null,nb=null,amb=false,on=store.
   wrong(){if(!ok())return;const n=ac.currentTime;tone(220,n,.14,'sawtooth',.07);tone(150,n+.12,.25,'sawtooth',.07)},
   kick(){if(!ok())return;const n=ac.currentTime;
    if(SPORT==='basketball'){tone(120,n,.12,'sine',.5,60);tone(120,n+.25,.1,'sine',.35,60);noise(n+.9,.35,.12,5000,.6,'highpass',.02)}
-   else if(SPORT==='hockey'){noise(n,.05,.5,3000,.7,'bandpass',.002);tone(900,n,.05,'square',.08,300);noise(n+.05,.5,.05,6000,.5,'highpass',.02)}
+   else if(SPORT==='hockey'){noise(n,.05,.5,3000,.7,'bandpass',.002);tone(900,n,.05,'square',.08,300)}
    else if(SPORT==='baseball'){noise(n,.04,.6,2500,1.5,'bandpass',.001);tone(1400,n,.06,'triangle',.15,700)}
    else if(SPORT==='nfl'){tone(110,n,.18,'sine',.55,50);noise(n,.06,.3,1200,.8)}
    else{tone(160,n,.2,'sine',.55,45);noise(n,.07,.35,2200,.8)}},
@@ -520,10 +522,13 @@ const S=(()=>{let unlocked=false,ac=null,master=null,nb=null,amb=false,on=store.
    if(t>=5){const e=n+t*.085;[[523,659,784],[587,740,880],[659,831,988]].forEach((ch,j)=>ch.forEach(f=>tone(f,e+j*.16,j==2?.6:.14,'triangle',.08)))}
    if(t===6){const e=n+1.2;for(let k=0;k<3;k++){tone(233,e+k*.32,.26,'sawtooth',.07);tone(277,e+k*.32,.26,'sawtooth',.07)}}},
   boom(){if(!ok())return;const n=ac.currentTime;noise(n,.5,.25,300,.7,'lowpass');tone(70,n,.4,'sine',.3,35)}}})();
+
+
+
+
 addEventListener('pointerdown',S.init,{passive:true});addEventListener('touchend',S.init,{passive:true});addEventListener('click',S.init,{passive:true});addEventListener('keydown',S.init,{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('button,select,summary'))S.click()});
-document.getElementById('snd').textContent=S.on()?'🔊':'🔇';
-document.getElementById('snd').onclick=e=>{S.toggle();e.currentTarget.textContent=S.on()?'🔊':'🔇'};
+const sndB=document.getElementById('snd');sndB.textContent=S.on()?'🔊':'🔇';sndB.onclick=e=>{S.toggle();sndB.textContent=S.on()?'🔊':'🔇'};
 const _rocket=rocket;rocket=function(){_rocket();setTimeout(()=>S.boom(),900)};
 
 /* ================= DAILY ROTATION + LIVE ================= */
@@ -552,7 +557,7 @@ function syncMine(){const mine=plays.find(p=>p.uid===ME);if(!mine)return;const r
 function forfeit(){if(view==='ask'&&G&&G.mode==='daily'&&G.res.length===G.i&&G.i<7){const p=P[G.ids[G.i]];G.res.push({tier:0,ans:'',qi:p.qi});store.set('golazion-prog-'+G.day,{ids:G.ids,res:G.res});if(G.res.length===7)store.set('golazion-'+G.day,{ids:G.ids,res:G.res});saveProgress()}}
 addEventListener('pagehide',forfeit);
 function subscribe(){plays=[];pull()}
-setInterval(()=>{if(!document.hidden)pull()},6000);
+setInterval(()=>{if(!document.hidden&&(view==='lb'||view==='reveal'||view==='home'||view==='end'))pull()},12000);
 pull();
 function saveProgress(){if(!ME||!G||G.mode!=='daily')return;const doc={uid:ME,date:G.day,name:(ACCT?ACCT.username:(store.get('golazion-nick')||'')).slice(0,16),score:total(),picks:G.res.map(r=>({qi:r.qi,a:r.ans,t:r.tier})),done:G.res.length===7,ts:Date.now()};
   wq=wq.then(()=>fetch('/api/play',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({...doc,secret:SECRET})})).then(()=>pull()).catch(()=>{})}
@@ -660,7 +665,7 @@ function ask(){setTimeout(renderNav);
   bot.innerHTML=`<div class="box inbar"><form id="f"><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${u.ph}" aria-label="${u.ph}"><button class="shoot" aria-label="Shoot">⚽</button><button type="button" class="ghost skip" id="skip">${SKIP[L][0]} ⏭</button></form><div class="msg" id="msg"></div></div>`;
   const inp=document.getElementById('in'),bar=document.getElementById('bar'),msg=document.getElementById('msg'),tm=document.getElementById('tm'),secs=document.getElementById('secs');
   inp.focus();inp.addEventListener('input',()=>S.key());let lastS=25;
-  clearInterval(timer);timer=setInterval(()=>{if(!run)return;left=25-el()/1000;const cs=Math.ceil(left);if(cs!==lastS){lastS=cs;if(cs<=5&&cs>0)S.tick(cs<=3)}bar.style.width=Math.max(0,left/25*100)+'%';tm.classList.toggle('low',left<6);secs.textContent=Math.max(0,Math.ceil(left))+'s';if(left<=0){clearInterval(timer);reveal(p,null)}},100);
+  clearInterval(timer);timer=setInterval(()=>{if(!run)return;left=25-el()/1000;const cs=Math.ceil(left);if(cs!==lastS){lastS=cs;if(cs<=5&&cs>0)S.tick(cs<=3)}bar.style.width=Math.max(0,left/25*100)+'%';tm.classList.toggle('low',left<6);secs.textContent=Math.max(0,Math.ceil(left))+'s';if(left<=0){clearInterval(timer);reveal(p,null)}},250);
   document.getElementById('skip').onclick=()=>{clearInterval(timer);reveal(p,null,1)};
   const bad=t=>{S.wrong();msg.className='msg bad';msg.textContent=t;inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');inp.select()};
   document.getElementById('f').onsubmit=async e=>{e.preventDefault();if(busy)return;const v=inp.value.trim();if(!v)return;let a=match(p,v);
