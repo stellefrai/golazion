@@ -35,6 +35,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .score{background:#05061a;border:3px solid var(--edge);box-shadow:0 0 0 2px #000;padding:3px 10px;font-family:"Pixelify Sans",monospace;font-size:20px;color:var(--led);min-width:96px;text-align:center}
 .score.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.35);color:#fff}}
 .rt{display:flex;gap:8px;align-items:center}
+.low .go,.low .logo,.low .hero h1,.low .timer.low div,.low .varx,.low .s6 b i,.low .s6 .tbadge,.low .live{animation:none!important}.low .s6 b i{color:#ffd23f;background:none;-webkit-background-clip:initial;background-clip:initial;filter:none;text-shadow:0 4px 0 #000}
 .low .stamp .rays,.low .stamp b i{animation-duration:.01s!important}.low .stamp .rays{display:none}.low .logo{animation:none}.low .hero h1{animation:none;text-shadow:0 4px 0 #000}.low .go{animation:none}
 @media(max-width:520px){#sport{max-width:92px}}
 .rt select{font:inherit;font-size:14px;background:#05061a;color:var(--ink);border:3px solid var(--edge);border-radius:0;padding:4px 6px;min-height:38px}
@@ -62,7 +63,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .bot .box{animation-name:boxUp}@keyframes boxUp{from{opacity:0;transform:translateY(40px)}}
 </style>
 <div class="ui">
-  <div class="top"><div class="logo">GOLAZION</div><div class="rt"><button class="sbtn" id="snd" aria-label="Sound">🔊</button><div class="score" id="hud">0</div><select id="sport" aria-label="Sport"></select><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option></select></div></div>
+  <div class="top"><div class="logo">GOLAZION</div><div class="rt"><button class="sbtn" id="perf" aria-label="Performance mode" title="Performance mode">⚡</button><button class="sbtn" id="snd" aria-label="Sound">🔊</button><div class="score" id="hud">0</div><select id="sport" aria-label="Sport"></select><select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option></select></div></div>
   <nav class="nav" id="nav" aria-label="Menu"></nav>
   <div class="mid" id="mid"></div>
   <div class="bot" id="bot"></div>
@@ -314,10 +315,10 @@ const LINE={en:'Seven prompts a day, same for everyone. Rare answers fly further
 
 /* ================= STADIUM CANVAS (multi-sport, cached, adaptive) ================= */
 const cv=document.getElementById('cv'),cx=cv.getContext('2d',{alpha:false});
-const bgc=document.createElement('canvas'),bx=bgc.getContext('2d');
+const bgc=document.createElement('canvas'),bx=bgc.getContext('2d'),crowdC=document.createElement('canvas');
 let W,H,skyB,standB,pT,ballY,gR,x0,stars=[],fans=[],fanGroups=[],skinGroups=[],players=[],parts=[],rockets=[],flashes=[],trail=[],dust=[];
 let GOLD=store.get('golazion-goldball')===true,flash=0,exc=.15,shake=0,waveX=-99,ledFlash=null,ledT=0,gloom=0,netB=0,kick=null,t=0,last=performance.now();
-let LOW=store.get('golazion-low')===true,ema=16,frames=0,fc=0;
+const lowStored=store.get('golazion-low');let LOW=lowStored===null||lowStored===undefined?((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||/CrOS/.test(navigator.userAgent)):lowStored===true,ema=16,frames=0,fc=0,lastDraw=0,crowdBaked=false;
 const ball={x:0,z:0,rot:0,wob:0,dy:0};let scoreTarget=0;
 let SPORT=store.get('golazion-sport')||'football';
 const SPORTS={
@@ -346,7 +347,9 @@ function resize(){
   if(th.gk)players.push({x:gR-4,y:ballY,ph:0,team:2,sp:.3,gk:1,jy:0,jump:0});
   dust=[...Array(LOW?0:24)].map(()=>({x:Math.random()*W,y:skyB+Math.random()*(standB-skyB),v:.05+Math.random()*.1}));
   ball.x=posX(scoreTarget);buildBG();
+  crowdC.width=W;crowdC.height=H;const cc=crowdC.getContext('2d');for(const [col,arr] of fanGroups){cc.fillStyle=col;cc.beginPath();for(const f of arr)cc.rect(f.x,f.y+2,2,2);cc.fill()}for(const [col,arr] of skinGroups){cc.fillStyle=col;cc.beginPath();for(const f of arr)cc.rect(f.x,f.y,2,2);cc.fill()}
 }
+function setLow(v){LOW=v;store.set('golazion-low',v);document.body.classList.toggle('low',v);dust=v?[]:[...Array(24)].map(()=>({x:Math.random()*W,y:skyB+Math.random()*(standB-skyB),v:.05+Math.random()*.1}));const b=document.getElementById('perf');if(b)b.textContent=v?'🐢':'⚡'}
 function setSport(s){if(!SPORTS[s])return;SPORT=s;store.set('golazion-sport',s);kick=null;trail=[];parts=[];resize()}
 
 /* ---------- static background, drawn once per resize/sport ---------- */
@@ -400,9 +403,10 @@ function drawBall(x,y){const th=TH();
   if(GOLD&&!LOW&&Math.random()<.12)parts.push({x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,vx:0,vy:-.15,l:.8,c:'#fff6c8',g:0,s:1})}
 
 function draw(now){
+  if(document.hidden||now-lastDraw<(LOW?48:15)){requestAnimationFrame(draw);return}lastDraw=now;
   const raw=now-last,dt=Math.min(50,raw)/16.67;last=now;t+=dt/60;frames++;fc++;
   if(document.hidden){requestAnimationFrame(draw);return}
-  ema=ema*.95+Math.min(100,raw)*.05;if(!LOW&&frames>120&&ema>24){LOW=true;store.set('golazion-low',true);document.body.classList.add('low');dust=[]}
+  ema=ema*.95+Math.min(100,raw)*.05;if(!LOW&&frames>120&&ema>22&&store.get('golazion-low')!==false){setLow(true)}
   exc+=(.15-exc)*.006*dt;gloom*=Math.pow(.985,dt);shake*=Math.pow(.9,dt);netB*=Math.pow(.93,dt);
   const th=TH();
   cx.save();if(shake>.3)cx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
@@ -414,11 +418,12 @@ function draw(now){
   rockets=rockets.filter(r=>!r.d);
   if(!LOW)for(const d of dust){d.y-=d.v*dt;if(d.y<skyB)d.y=standB;R(d.x,d.y,1,1,'rgba(255,250,220,.25)')}
   // crowd: compute offsets, then draw in colour batches
-  const amp=exc*3.2,sp=6+exc*10,dim=gloom>.3,doBob=!LOW||exc>.4;
+  const amp=exc*3.2,sp=6+exc*10,dim=gloom>.3,doBob=!LOW||exc>.55;
   if(waveX>-40){waveX+=2.2*dt;if(waveX>W+40)waveX=-99}
   if(doBob)for(const f of fans){let o=Math.max(0,Math.sin(t*sp+f.ph))*amp;if(waveX>-40&&Math.abs(f.x-waveX)<8)o+=3;f.o=o|0}else if(fc%30===0)for(const f of fans)f.o=0;
+  if(LOW&&!doBob&&!dim){cx.drawImage(crowdC,0,0)}else{
   for(const [col,arr] of fanGroups){cx.fillStyle=dim?'#3a3f63':col;cx.beginPath();for(const f of arr)cx.rect(f.x,f.y-f.o+2,2,2);cx.fill()}
-  for(const [col,arr] of skinGroups){cx.fillStyle=dim?'#55597a':col;cx.beginPath();for(const f of arr)cx.rect(f.x,f.y-f.o,2,2);cx.fill()}
+  for(const [col,arr] of skinGroups){cx.fillStyle=dim?'#55597a':col;cx.beginPath();for(const f of arr)cx.rect(f.x,f.y-f.o,2,2);cx.fill()}}
   if(Math.random()<exc*.9*dt)flashes.push({x:Math.random()*W|0,y:skyB+6+Math.random()*(standB-skyB-10)|0,l:1});
   for(const f of flashes){f.l-=.12*dt;cx.globalAlpha=Math.max(0,f.l);R(f.x-1,f.y,3,1,'#fff');R(f.x,f.y-1,1,3,'#fff');cx.globalAlpha=1}flashes=flashes.filter(f=>f.l>0);
   // floodlights
@@ -457,7 +462,7 @@ function draw(now){
   if(GOLD){cx.fillStyle='rgba(255,210,63,.25)';cx.beginPath();cx.arc(bxp,byp,6,0,6.28);cx.fill()}
   drawBall(bxp,byp);
   // particles
-  if(parts.length>(LOW?150:500))parts.splice(0,parts.length-(LOW?150:500));
+  if(parts.length>(LOW?80:500))parts.splice(0,parts.length-(LOW?80:500));
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.cf){p.ph+=.1*dt;p.x+=Math.sin(p.ph)*.3}p.l-=(p.cf?.004:.018)*dt;cx.globalAlpha=Math.max(0,Math.min(1,p.l));R(p.x,p.y,p.s,p.cf?(Math.sin(p.ph)>0?2:1):p.s,p.c)}
   cx.globalAlpha=1;parts=parts.filter(p=>p.l>0&&p.y<H+4);
   if(flash>.02){cx.fillStyle=`rgba(255,250,220,${(flash*.7).toFixed(3)})`;cx.fillRect(0,0,W,H);flash*=Math.pow(.9,dt)}
@@ -477,6 +482,7 @@ function celebrate(tier,from,to){
   if(tier===4)setTimeout(()=>{for(let i=0;i<20;i++)flashes.push({x:Math.random()*W|0,y:skyB+6+Math.random()*(standB-skyB-10)|0,l:1})},500);
 }
 if(LOW)document.body.classList.add('low');
+document.getElementById('perf').textContent=LOW?'🐢':'⚡';document.getElementById('perf').onclick=()=>{setLow(!LOW);toast(LOW?'🐢 Light mode':'⚡ Full effects')};
 addEventListener('resize',resize);resize();requestAnimationFrame(draw);
 
 /* ================= SOUND ================= */
