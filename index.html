@@ -124,6 +124,7 @@ input:focus{border-color:var(--led);box-shadow:0 0 14px rgba(255,210,63,.35)}
 .s6 .rays{opacity:.6;animation-duration:2.5s;width:760px;height:760px;margin:-380px 0 0 -380px}
 .s0 b i{animation:sad .7s ease-out both}@keyframes sad{from{opacity:0;transform:translateY(-20px)}to{transform:translateY(0)}}
 .rr{cursor:pointer}.rr:hover td,.rr.open td{background:rgba(255,210,63,.07)}.chev{display:inline-block;color:var(--mute);transition:transform .2s}.rr.open .chev{transform:rotate(180deg)}.det td{padding:4px 2px 10px;border-top:0}
+.stars{display:inline-block;white-space:nowrap;font-size:12px;letter-spacing:-1px;color:#ffd23f;vertical-align:middle}.stars i{font-style:normal;color:rgba(255,255,255,.18)}.yours .stars{font-size:16px}.stars.s6{text-shadow:0 0 6px #ffd23f}
 .rbox{animation:boxUp .5s 1.4s both!important;padding:0;max-height:min(56vh,430px);overflow:auto}
 .rh{display:flex;align-items:center;gap:8px;padding:8px 14px;color:#111;position:sticky;top:0}
 .rh b{font-family:"Pixelify Sans",monospace;font-size:20px}.rh strong{margin-left:auto;font-family:"Pixelify Sans",monospace;font-size:24px}
@@ -603,6 +604,7 @@ let matchNo=Math.floor((new Date(today+'T12:00:00')-new Date('2026-12-07T12:00:0
 function setScore(anim){const tg=total();if(!anim){shown=tg;hud.textContent=tg;return}
   hud.classList.remove('bump');void hud.offsetWidth;hud.classList.add('bump');const s0=shown,t0=performance.now();
   (function tick(n){const k=Math.min(1,(n-t0)/900);shown=Math.round(s0+(tg-s0)*k);hud.textContent=shown;if(k<1)requestAnimationFrame(tick)})(t0)}
+const starHtml=t=>t?`<span class="stars s${t}" title="${t}/6">${'★'.repeat(t)}<i>${'★'.repeat(6-t)}</i></span>`:'';
 const ic=t=>`<span class="ic" style="background:${TIERS[t].c}">${TIERS[t].i}</span>`;
 const pips=n=>`<span class="pips">${[...Array(7)].map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
 const streak=()=>{let n=0,d=Date.now();for(;;){if(!store.get('golazion-'+dayStr(new Date(d))))break;n++;d-=864e5}return n};
@@ -696,9 +698,9 @@ function reveal(p,a,skipped){
   const word=(tier?tname(tier).toUpperCase()+'!':skipped?SKIP[L][1].toUpperCase():u.time);
   mid.innerHTML=`<div class="stamp s${tier}" style="color:${TIERS[tier].c};--rc:${TIERS[tier].c}">${tier>=3?'<div class="rays"></div>':''}<div class="tbadge" style="background:${TIERS[tier].c}">${TIERS[tier].i}</div><b>${(()=>{let n=0;return word.split(' ').map(w=>`<span class="wd">${[...w].map(ch=>`<i style="animation-delay:${.2+(n++)*.045}s">${esc(ch)}</i>`).join('')}</span>`).join(' ')})()}</b><span>+${TIERS[tier].p}</span></div>`;
   bot.innerHTML=`<div class="box rbox"><div class="rh" style="background:${TIERS[tier].c}">${ic(tier).replace('background','border:2px solid #111;background')}<b>${tier?tname(tier):skipped?SKIP[L][1]:tname(0)}</b><strong>+${TIERS[tier].p}</strong></div>
-  <div class="rb"><div class="flav">${esc(qtext(p))}</div><div class="yours">${a?esc(a.name):'—'}</div><p class="flav">${skipped?SKIP[L][2]:u.flav[tier]}</p><p class="mypc" data-pq="${p.qi}" data-pn="${a?esc(a.name):''}"></p>
+  <div class="rb"><div class="flav">${esc(qtext(p))}</div><div class="yours">${a?esc(a.name):'—'} ${starHtml(tier)}</div><p class="flav">${skipped?SKIP[L][2]:u.flav[tier]}</p><p class="mypc" data-pq="${p.qi}" data-pn="${a?esc(a.name):''}"></p>
   <div class="ex">${u.ex}</div>
-  ${examples(p,a).map((e,i)=>`<div class="ar${e.me?' me':''}" style="animation-delay:${.15+i*.09}s">${ic(e.t)}<span class="tn" style="color:${TIERS[e.t].c}">${tname(e.t)}</span><span>${esc(e.name)}${e.me?` <em style="color:var(--led)">(${u.you})</em>`:''}</span><span class="bar"><i style="--w:${TIERS[e.t].bar}%;background:${TIERS[e.t].c}"></i></span><span class="pc" data-pq="${p.qi}" data-pn="${esc(e.name)}">—</span><span class="pt">+${TIERS[e.t].p}</span></div>`).join('')}
+  ${examples(p,a).map((e,i)=>`<div class="ar${e.me?' me':''}" style="animation-delay:${.15+i*.09}s">${ic(e.t)}<span class="tn" style="color:${TIERS[e.t].c}">${tname(e.t)}</span><span>${esc(e.name)} ${starHtml(e.t)}${e.me?` <em style="color:var(--led)">(${u.you})</em>`:''}</span><span class="bar"><i style="--w:${TIERS[e.t].bar}%;background:${TIERS[e.t].c}"></i></span><span class="pc" data-pq="${p.qi}" data-pn="${esc(e.name)}">—</span><span class="pt">+${TIERS[e.t].p}</span></div>`).join('')}
   <button class="go" id="nx">${last?u.ft:u.next} →</button>${UNL()?`<button class="ghost" id="stop" style="width:100%;margin-top:8px">${RUN[L][0]} ⏹</button>`:''}</div></div>`;
   paintPct();saveProgress();const nx=document.getElementById('nx');const ready=Date.now()+1500;nx.onclick=()=>{if(Date.now()<ready)return;nx.onclick=null;G.i++;last?end():ask()};
   const stp=document.getElementById('stop');if(stp)stp.onclick=()=>{G.i++;end()};
@@ -709,7 +711,7 @@ const TOPX={en:['Tap an answer to see the top answers','Most given today','An an
 function topHtml(p,mine){const tx=TOPX[L];const cnt={};let n=0;for(const pl of plays){const x=pl.picks.find(x=>x.qi===p.qi&&x.a);if(x){n++;cnt[x.a]=(cnt[x.a]||0)+1}}
   const tierOf=name=>{const a=p.list.find(a=>a.name===name);return a?a.tier:0};
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const row=(t,name,right,me)=>`<div class="ar${me?' me':''}" style="animation-delay:0s;opacity:1">${ic(t)}<span class="tn" style="color:${TIERS[t].c}">${tname(t)}</span><span>${esc(name)}${me?` <em style="color:var(--led)">(${tx[4]})</em>`:''}</span><span></span><span class="pc">${right}</span><span class="pt">+${TIERS[t].p}</span></div>`;
+  const row=(t,name,right,me)=>`<div class="ar${me?' me':''}" style="animation-delay:0s;opacity:1">${ic(t)}<span class="tn" style="color:${TIERS[t].c}">${tname(t)}</span><span>${esc(name)} ${starHtml(t)}${me?` <em style="color:var(--led)">(${tx[4]})</em>`:''}</span><span></span><span class="pc">${right}</span><span class="pt">+${TIERS[t].p}</span></div>`;
   let h=`<div class="ex">${esc(tx[1])}${n?' · '+esc(X().players(n)):''}</div>`;
   h+=top.length?top.map(([a,c])=>row(tierOf(a),a,fmtP(c/n*100),a===mine)).join(''):`<p class="flav">${esc(tx[3])}</p>`;
   const r=rng(today+p.qi);h+=`<div class="ex">${esc(tx[2])}</div>`+[6,5,4,3,2,1].map(t=>{const pool=p.list.filter(a=>a.tier===t);if(!pool.length)return'';const a=pool.find(a=>a.name===mine)||pool[Math.floor(r()*pool.length)];return row(t,a.name,cnt[a.name]&&n?fmtP(cnt[a.name]/n*100):'—',a.name===mine)}).join('');
@@ -722,7 +724,7 @@ function end(){setTimeout(renderNav);if(G&&G.mode==='practice'&&ACCT&&!G.logged&
   mid.innerHTML=`<div class="box ebox"><div class="qmeta"><span>${u.ft2} · ${G.mode==='daily'?u.match+' #'+matchNo:u.unl}</span>${UNL()?'':pips(7)}</div>
   <div class="big">${UNL()?`${tt} pts`:`${tt} / 700`}</div>${UNL()?`<p class="flav">${nP} ${RUN[L][1]} · ⚽ ${Math.floor(tt/700)} ${RUN[L][2]}</p>`:''}<p class="flav">${verdict} ${G.res.map(r=>EMO[r.tier]).join('')}</p>
   <p class="flav" style="margin-top:8px">👆 ${esc(TOPX[L][0])}</p>
-  <table id="rt"><tbody>${G.res.map((r,i)=>`<tr class="rr" data-i="${i}" tabindex="0"><td>${esc(qtext(P[G.ids[i]]))}<br><b>${r.ans?esc(r.ans):u.noans}</b> · <span style="color:${TIERS[r.tier].c}">${tname(r.tier)}</span></td><td class="n">+${TIERS[r.tier].p} <span class="chev">▾</span></td></tr><tr class="det" hidden><td colspan="2"></td></tr>`).join('')}</tbody></table>
+  <table id="rt"><tbody>${G.res.map((r,i)=>`<tr class="rr" data-i="${i}" tabindex="0"><td>${esc(qtext(P[G.ids[i]]))}<br><b>${r.ans?esc(r.ans):u.noans}</b> ${starHtml(r.tier)} · <span style="color:${TIERS[r.tier].c}">${tname(r.tier)}</span></td><td class="n">+${TIERS[r.tier].p} <span class="chev">▾</span></td></tr><tr class="det" hidden><td colspan="2"></td></tr>`).join('')}</tbody></table>
   <button class="go" id="cp" style="animation:none">${u.share}</button>
   <div class="row2"><span id="cm"></span><span style="display:flex;gap:8px"><button class="ghost" id="lbe">${esc(X().lb)}</button><button class="ghost" id="pr">${u.unl}</button><button class="ghost" id="hm">${u.home}</button></span></div><div class="cd">${esc(X().cd)} <b>${untilNext()}</b></div></div>`;
   bot.innerHTML='';
