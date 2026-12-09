@@ -22,8 +22,16 @@ export async function lookup(name, sport) {
   const title = s?.query?.search?.[0]?.title;
   if (!title) return { title: null, views: null };
   const [a, b] = range();
-  const pv = await j(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(title.replace(/ /g, '_'))}/monthly/${a}/${b}`);
-  const views = (pv?.items || []).reduce((sum, it) => sum + (it.views || 0), 0);
+  // Sum page views across the biggest Wikipedias so non-English stars aren't undercounted
+  const ll = await j(`https://en.wikipedia.org/w/api.php?action=query&prop=langlinks&titles=${encodeURIComponent(title)}&lllimit=500&format=json`);
+  const page = Object.values(ll?.query?.pages || {})[0] || {};
+  const links = Object.fromEntries((page.langlinks || []).map((l) => [l.lang, l['*']]));
+  const pages = [['en', title], ...['es', 'fr', 'de', 'pt', 'it'].filter((l) => links[l]).map((l) => [l, links[l]])];
+  const counts = await Promise.all(pages.map(async ([lang, t]) => {
+    const pv = await j(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/${lang}.wikipedia/all-access/user/${encodeURIComponent(t.replace(/ /g, '_'))}/monthly/${a}/${b}`);
+    return (pv?.items || []).reduce((sum, it) => sum + (it.views || 0), 0);
+  }));
+  const views = counts.reduce((x, y) => x + y, 0);
   return { title, views };
 }
 
