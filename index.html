@@ -425,7 +425,7 @@ function drawBall(x,y){const th=TH();
 
 function draw(now){
   const busy=kick||rockets.length||parts.length||trail.length||flash>.02||shake>.3||gloom>.05||netB>.05||waveX>-40||exc>.3;
-  if(document.hidden||now-lastDraw<(busy?(LOW?33:15):(LOW?66:33))){requestAnimationFrame(draw);return}lastDraw=now;
+  if(document.hidden||now-lastDraw<(!document.hasFocus()?500:busy?(LOW?33:15):(LOW?66:33))){requestAnimationFrame(draw);return}lastDraw=now;
   const raw=now-last,dt=Math.min(50,raw)/16.67;last=now;t+=dt/60;frames++;fc++;
   if(document.hidden){requestAnimationFrame(draw);return}
   const c0=performance.now();
@@ -514,7 +514,7 @@ const S=(()=>{let unlocked=false,ac=null,master=null,nb=null,amb=false,on=store.
   try{if(!ac){ac=new C();master=ac.createGain();master.gain.value=on?.9:0;master.connect(ac.destination);nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   if(ac.state!=='running')ac.resume();
-  if(!unlocked){unlocked=true;try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}try{const el=document.createElement('audio');el.setAttribute('playsinline','');el.loop=true;el.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';el.volume=0.01;el.play().catch(()=>{})}catch(e){}}
+  if(!unlocked){unlocked=true;try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
   }catch(e){}}
  const ok=()=>ac&&ac.state==='running';
  function tone(f,t0,d,type,v,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.006);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.03);return o}
