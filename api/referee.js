@@ -14,7 +14,13 @@ export default async function handler(req, res) {
   const qi = Number(body.qi);
   const v = String(body.v || '').slice(0, 80).trim();
   const lang = LANGS[body.lang] || 'English';
-  const item = BANK[qi];
+  let item = BANK[qi];
+  if (!item && qi >= 10000) {
+    try {
+      const g = (await supa(`genq?id=eq.${qi - 10000}&select=q,sport,raw`))[0];
+      if (g) item = { q: g.q, sport: g.sport, names: g.raw.split(';').map((e) => e.slice(0, e.lastIndexOf(':')).split('|')[0]) };
+    } catch (e) { console.error('genq load', e.message); }
+  }
   if (!item || !v) return res.status(400).json({ error: 'Bad request' });
 
   const SPORTNAME = { football: 'football (soccer)', basketball: 'basketball', hockey: 'ice hockey', nfl: 'American football', baseball: 'baseball' };
