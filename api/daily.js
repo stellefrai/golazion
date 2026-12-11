@@ -3,7 +3,7 @@
 export const config = { maxDuration: 300 };
 import { BANK } from './_bank.js';
 import { supa, todayToronto } from './_supa.js';
-import { SPORTS, HINTS, GEN, generate, rowsOut } from './_gen.js';
+import { SPORTS, HINTS, GEN, generate, rowsOut, similar } from './_gen.js';
 
 export default async function handler(req, res) {
   const t0 = Date.now();
@@ -18,12 +18,11 @@ export default async function handler(req, res) {
 
     // First visit of the day: freeze today's 7 questions
     let pool = await unused(sport);
-    if (pool.length < 7) {
-      await makeMany(sport, 7 - pool.length, t0 + 285000);
+    for (let round = 0; round < 3 && distinct(pool).length < 7 && Date.now() - t0 < 170000; round++) {
+      await makeMany(sport, Math.min(4, 7 - distinct(pool).length), t0 + 285000);
       pool = await unused(sport);
     }
-    const seenQ = new Set();
-    let qis = pool.filter((r) => { const k = r.q.toLowerCase().replace(/[^a-z0-9]/g, ''); if (seenQ.has(k)) return false; seenQ.add(k); return true; }).slice(0, 7).map((r) => GEN + r.id);
+    let qis = distinct(pool).slice(0, 7).map((r) => GEN + r.id);
     if (qis.length < 7) {
       // Last resort if the AI is down: built-in questions that were never a daily before
       const used = new Set((await supa(`daily?sport=eq.${sport}&select=qis&limit=5000`)).flatMap((r) => r.qis || []));
@@ -66,5 +65,7 @@ async function prep(sport, t0) {
 }
 async function makeMany(sport, n, deadline) {
   const H = [...HINTS[sport]].sort(() => Math.random() - 0.5);
-  await Promise.all([...Array(n)].map((_, i) => generate(sport, { pool: 'daily', hint: H[i % H.length], deadline }).catch((e) => console.error('gen', e.message))));
+  await Promise.all([...Array(n)].map((_, i) => new Promise((ok) => setTimeout(ok, i * 4000)).then(() => generate(sport, { pool: 'daily', hint: H[i % H.length], deadline })).catch((e) => console.error('gen', e.message))));
 }
+
+function distinct(pool) { const out = []; for (const r of pool) if (!out.some((o) => similar(o.q, r.q))) out.push(r); return out; }

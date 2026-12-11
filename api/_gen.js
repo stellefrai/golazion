@@ -19,6 +19,16 @@ function norm(s) {
   return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const STOP = new Set('name a an the of or and who has have been for in at to any era one ever with from that is was played play player players'.split(' '));
+function words(s) { return new Set(norm(s).split(' ').filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/s$/, ''))); }
+export function similar(a, b) {
+  if (norm(a) === norm(b)) return true;
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return false;
+  let n = 0; for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size) >= 0.75;
+}
+
 export async function generate(sport, { pool = 'unl', hint = '', deadline = Date.now() + 280000 } = {}) {
   const existing = [
     ...BANK.filter((b) => b.sport === sport).map((b) => b.q),
@@ -33,7 +43,8 @@ After searching, reply with the JSON only (no other text):
 {"q":"Name a ...","qfr":"<same question in French, starting 'Nomme'>","qes":"<same question in Spanish, starting 'Nombra'>","answers":[{"name":"Full Name","aliases":["short"],"tier":3}]}`;
   const models = [process.env.GEN_MODEL, 'claude-sonnet-5-5', 'claude-sonnet-4-5', 'claude-haiku-5-5', 'claude-haiku-4-5'].filter(Boolean);
   let data = null;
-  for (const model of models) {
+  for (let mi = 0; mi < models.length && mi < 10; mi++) {
+    const model = models[mi];
     const left = deadline - Date.now() - 6000;
     if (left < 8000) break;
     let r;
@@ -58,6 +69,7 @@ After searching, reply with the JSON only (no other text):
       break;
     }
     console.error('genq model', model, r.status, (await r.text().catch(() => '')).slice(0, 200));
+    if ([429, 529, 500, 503].includes(r.status) && deadline - Date.now() > 60000) { await new Promise((ok) => setTimeout(ok, 8000 + Math.random() * 12000)); models.splice(models.indexOf(model) + 1, 0, model); continue; }
     if (![400, 403, 404].includes(r.status)) break;
   }
   if (!data) return null;
@@ -66,7 +78,7 @@ After searching, reply with the JSON only (no other text):
   const out = safe(text.slice(at < 0 ? text.indexOf('{') : at, text.lastIndexOf('}') + 1));
   if (!out || typeof out.q !== 'string' || !Array.isArray(out.answers)) return null;
   const q = out.q.trim().slice(0, 140);
-  if (existing.some((e) => norm(e) === norm(q))) return null;
+  if (existing.some((e) => similar(e, q))) return null;
   const seen = new Set();
   const answers = [];
   for (const a of out.answers) {
@@ -92,6 +104,8 @@ After searching, reply with the JSON only (no other text):
     for (const a of known) if (t[a.name]) a.tier = t[a.name];
     for (const a of answers) if (a.views == null) a.tier = Math.max(a.tier, 5); // no Wikipedia page at all = rare
   }
+  const latest = (await supa(`genq?sport=eq.${sport}&select=q&order=id.desc&limit=60`)).map((r) => r.q);
+  if (latest.some((e) => similar(e, q))) return null;
   const raw = answers.map((a) => [a.name, ...a.aliases].join('|') + ':' + a.tier).join(';');
   const ins = await supa('genq', {
     method: 'POST',
